@@ -1,0 +1,194 @@
+/* =============================================================================
+   体育健身指导平台 - 全局基础样式
+   =============================================================================
+   使用说明：
+     1. 本文件提供全局变量、重置样式、布局工具类
+     2. 各模块可在自己的模板中引用此文件并追加模块专属样式
+     3. 主色调：活力橙 #FF6B35 + 深蓝 #1A1A2E
+   ============================================================================= */
+
+/* --- CSS 变量 --- */
+:root {
+    /* 主色系 */
+    --color-primary: #FF6B35;       /* 活力橙 - 主按钮、强调色 */
+    --color-primary-dark: #E55A2B;  /* 深橙 - 悬停态 */
+    --color-primary-light: #FF8C5A; /* 浅橙 */
+
+    /* 辅助色 */
+    --color-secondary: #1A1A2E;     /* 深蓝 - 导航栏、页脚 */
+    --color-success: #2ECC71;       /* 绿色 - 成功状态 */
+    --color-warning: #F39C12;       /* 黄色 - 警告 */
+    --color-danger: #E74C3C;        /* 红色 - 错误/删除 */
+    --color-info: #3498DB;          /* 蓝色 - 信息 */
+
+    /* 中性色 */
+    --color-bg: #F5F6FA;            /* 页面背景 */
+    --color-card: #FFFFFF;          /* 卡片背景 */
+    --color-border: #E8E8E8;        /* 边框 */
+    --color-text: #333333;          /* 主文字 */
+    --color-text-light: #999999;    /* 次要文字 */
+    --color-text-muted: #CCCCCC;    /* 禁用文字 */
+
+    /* 尺寸 */
+    --header-height: 60px;
+    --sidebar-width: 240px;
+    --radius: 8px;
+    --shadow: 0 2px 12px rgba(0,0,0,0.08);
+}
+
+/* --- CSS Reset --- */
+*, *::before, *::after {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+html {
+    font-size: 16px;
+    scroll-behavior: smooth;
+}
+
+body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei",
+                 "PingFang SC", "Hiragino Sans GB", sans-serif;
+    color: var(--color-text);
+    background: var(--color-bg);
+    line-height: 1.6;
+    min-height: 100vh;
+}
+
+a {
+    color: var(--color-primary);
+    text-decoration: none;
+}
+a:hover {
+    color: var(--color-primary-dark);
+}
+
+ul, ol { list-style: none; }
+img { max-width: 100%; height: auto; }
+
+/* --- 布局工具类 --- */
+.container {
+    width: 100%;
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 0 15px;
+}
+
+.flex { display: flex; }
+.flex-center { display: flex; align-items: center; justify-content: center; }
+.flex-between { display: flex; align-items: center; justify-content: space-between; }
+
+.text-center { text-align: center; }
+.text-right { text-align: right; }
+
+.mt-1 { margin-top: 0.5rem; }
+.mt-2 { margin-top: 1rem; }
+.mt-3 { margin-top: 1.5rem; }
+.mb-1 { margin-bottom: 0.5rem; }
+.mb-2 { margin-bottom: 1rem; }
+.mb-3 { margin-bottom: 1.5rem; }
+
+/* --- 按钮 --- */
+.btn {
+    display: inline-block;
+    padding: 8px 20px;
+    border: none;
+    border-radius: var(--radius);
+    cursor: pointer;
+    font-size: 14px;
+    transition: all 0.2s;
+}
+.btn-primary {
+    background: var(--color-primary);
+    color: #fff;
+}
+.btn-primary:hover { background: var(--color-primary-dark); }
+.btn-danger {
+    background: var(--color-danger);
+    color: #fff;
+}
+.btn-sm { padding: 4px 12px; font-size: 12px; }
+.btn-lg { padding: 12px 32px; font-size: 16px; }
+
+/* --- 卡片 --- */
+.card {
+    background: var(--color-card);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    padding: 20px;
+}
+
+/* --- 表格 --- */
+.table {
+    width: 100%;
+    border-collapse: collapse;
+}
+.table th, .table td {
+    padding: 10px 15px;
+    text-align: left;
+    border-bottom: 1px solid var(--color-border);
+}
+.table th {
+    background: #FAFAFA;
+    font-weight: 600;
+    color: var(--color-text);
+}
+
+/* --- 表单 --- */
+.form-group {
+    margin-bottom: 16px;
+}
+.form-label {
+    display: block;
+    margin-bottom: 6px;
+    font-weight: 500;
+    font-size: 14px;
+}
+.form-input {
+    width: 100%;
+    padding: 8px 12px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius);
+    font-size: 14px;
+    transition: border-color 0.2s;
+}
+.form-input:focus {
+    outline: none;
+    border-color: var(--color-primary);
+}
+
+/* --- 状态标签 --- */
+.badge {
+    display: inline-block;
+    padding: 2px 10px;
+    border-radius: 12px;
+    font-size: 12px;
+}
+.badge-success { background: #E8F5E9; color: #2E7D32; }
+.badge-warning { background: #FFF3E0; color: #E65100; }
+.badge-danger { background: #FFEBEE; color: #C62828; }
+.badge-info { background: #E3F2FD; color: #1565C0; }
+
+/* --- 分页 --- */
+.pagination {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    margin-top: 20px;
+}
+.pagination a, .pagination span {
+    display: inline-block;
+    padding: 6px 12px;
+    border: 1px solid var(--color-border);
+    border-radius: 4px;
+    color: var(--color-text);
+    font-size: 14px;
+}
+.pagination .active {
+    background: var(--color-primary);
+    color: #fff;
+    border-color: var(--color-primary);
+}

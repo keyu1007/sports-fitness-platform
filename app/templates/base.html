@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}体育健身指导平台{% endblock %}</title>
+
+    <!-- 全局样式 -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+
+    <!-- 模块自定义样式 -->
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+    <!-- ============================================================
+         导航栏
+         ============================================================ -->
+    <header style="background: var(--color-secondary); color: #fff; height: var(--header-height);
+                   display: flex; align-items: center; padding: 0 20px; position: sticky; top: 0; z-index: 100;">
+        <a href="/" style="color: #fff; font-size: 20px; font-weight: bold; text-decoration: none;">
+            🏋️ {{ app_name }}
+        </a>
+        <nav style="margin-left: auto; display: flex; gap: 20px;">
+            <a href="/" style="color: #fff; text-decoration: none;">首页</a>
+            <a href="/api/content/list" style="color: #fff; text-decoration: none;">教学内容</a>
+            <a href="/api/qa/list" style="color: #fff; text-decoration: none;">问答社区</a>
+            {% if session.user_id %}
+                <a href="/api/auth/profile" style="color: var(--color-primary); text-decoration: none;">
+                    👤 {{ session.username }}
+                </a>
+                <a href="/api/auth/logout" style="color: #fff; text-decoration: none;">退出</a>
+            {% else %}
+                <a href="/api/auth/login" style="color: #fff; text-decoration: none;">登录</a>
+                <a href="/api/auth/register" style="color: var(--color-primary); text-decoration: none;">注册</a>
+            {% endif %}
+        </nav>
+    </header>
+
+    <!-- ============================================================
+         主内容区
+         ============================================================ -->
+    <main style="min-height: calc(100vh - var(--header-height) - 60px);">
+        {% block content %}
+        <!-- 子模板内容将插入此处 -->
+        {% endblock %}
+    </main>
+
+    <!-- ============================================================
+         页脚
+         ============================================================ -->
+    <footer style="background: var(--color-secondary); color: #999; text-align: center;
+                   padding: 18px; font-size: 14px;">
+        <p>&copy; 2025 {{ app_name }} v{{ app_version }} | Python + Flask + MySQL 全栈项目</p>
+    </footer>
+
+    <!-- 全局 JavaScript -->
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+
+    <!-- 模块自定义 JavaScript -->
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

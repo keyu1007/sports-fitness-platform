@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% block title %}管理后台 - 统计看板 - {{ app_name }}{% endblock %}
+{% block content %}
+<div class="container" style="margin-top:30px;">
+    <h1>📊 管理后台 - 统计看板</h1>
+    <p style="color:var(--color-text-light); margin-bottom:30px;">负责人：角色1（组长/架构师）| 涉及数据表：全部10张表</p>
+
+    <!-- TODO: 角色1 - 实现统计看板 -->
+    <!--
+      概览卡片：
+        - 用户总数 / 本月新增 / 今日活跃
+        - 内容总数 / 已发布数
+        - 问答总数
+        - 今日打卡人数
+        - 留言待审核数
+
+      图表（建议使用 ECharts 或 Chart.js）：
+        - 近30天注册趋势（折线图）
+        - 近30天打卡趋势（折线图）
+        - 内容分类分布（饼图）
+        - 内容类型分布（柱状图）
+        - 活跃打卡排行 Top10（表格）
+        - 热门内容排行 Top10（表格）
+    -->
+
+    <!-- 概览卡片区域 -->
+    <div class="flex" style="gap:20px; flex-wrap:wrap; margin-bottom:30px;">
+        <div class="card" style="flex:1; min-width:180px; text-align:center;">
+            <h3 style="color:var(--color-text-light); font-size:14px;">用户总数</h3>
+            <p style="font-size:36px; font-weight:bold; color:var(--color-primary);">--</p>
+        </div>
+        <div class="card" style="flex:1; min-width:180px; text-align:center;">
+            <h3 style="color:var(--color-text-light); font-size:14px;">教学内容</h3>
+            <p style="font-size:36px; font-weight:bold; color:var(--color-info);">--</p>
+        </div>
+        <div class="card" style="flex:1; min-width:180px; text-align:center;">
+            <h3 style="color:var(--color-text-light); font-size:14px;">问答总数</h3>
+            <p style="font-size:36px; font-weight:bold; color:var(--color-success);">--</p>
+        </div>
+        <div class="card" style="flex:1; min-width:180px; text-align:center;">
+            <h3 style="color:var(--color-text-light); font-size:14px;">今日打卡</h3>
+            <p style="font-size:36px; font-weight:bold; color:var(--color-warning);">--</p>
+        </div>
+        <div class="card" style="flex:1; min-width:180px; text-align:center;">
+            <h3 style="color:var(--color-text-light); font-size:14px;">待审核留言</h3>
+            <p style="font-size:36px; font-weight:bold; color:var(--color-danger);">--</p>
+        </div>
+    </div>
+
+    <!-- 图表区域 -->
+    <div class="flex" style="gap:20px; flex-wrap:wrap;">
+        <div class="card" style="flex:1; min-width:400px;">
+            <h3>📈 近30天注册/打卡趋势</h3>
+            <div id="chart_trend" style="height:300px; display:flex; align-items:center; justify-content:center; color:var(--color-text-light);">
+                [ 此处插入 ECharts 折线图 ]
+            </div>
+        </div>
+        <div class="card" style="flex:1; min-width:400px;">
+            <h3>🍩 内容分类分布</h3>
+            <div id="chart_category" style="height:300px; display:flex; align-items:center; justify-content:center; color:var(--color-text-light);">
+                [ 此处插入 ECharts 饼图 ]
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<!-- TODO: 引入 ECharts CDN 并绑定图表数据 -->
+<!-- <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script> -->
+{% endblock %}
