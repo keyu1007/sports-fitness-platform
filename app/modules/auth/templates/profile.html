@@ -1,9 +1,152 @@
-{% extends "base.html" %}
-{% block title %}个人中心 - {{ app_name }}{% endblock %}
-{% block content %}
-<div class="container" style="margin-top:30px;">
-    <h2>👤 个人中心</h2>
-    <!-- TODO: 角色2 - 实现个人中心页面（用户信息 + 打卡日历 + 运动统计） -->
-    <p style="color:var(--color-text-light);">⚠️ 此页面待开发（角色2 - 个人中心模块）</p>
-</div>
-{% endblock %}
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>个人中心</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            background: #f5f7fa;
+            font-family: "Microsoft Yahei", sans-serif;
+            padding: 40px;
+        }
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+        }
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+        }
+        h1 {
+            color: #303133;
+            font-size: 24px;
+        }
+        .logout-btn {
+            padding: 8px 16px;
+            background: #f56c6c;
+            color: white;
+            text-decoration: none;
+            border-radius: 6px;
+        }
+        .card {
+            background: #fff;
+            border-radius: 10px;
+            padding: 30px;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.08);
+            margin-bottom: 25px;
+        }
+        h3 {
+            margin-bottom: 20px;
+            color: #444;
+            border-left: 4px solid #409eff;
+            padding-left: 10px;
+        }
+        .info-row {
+            display: flex;
+            margin-bottom: 16px;
+            font-size: 16px;
+        }
+        .label {
+            width: 120px;
+            color: #666;
+        }
+        .value {
+            color: #222;
+        }
+        .msg {
+            padding: 12px;
+            margin-bottom: 20px;
+            border-radius: 6px;
+        }
+        .success {
+            background: #f0f9ff;
+            color: #409eff;
+        }
+        .form-item {
+            margin-bottom: 18px;
+        }
+        label {
+            display: block;
+            margin-bottom: 6px;
+            color: #555;
+        }
+        input {
+            width: 100%;
+            max-width: 400px;
+            height: 40px;
+            padding: 0 12px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+        }
+        .submit-btn {
+            padding: 10px 22px;
+            background: #409eff;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 15px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>个人中心</h1>
+            <a class="logout-btn" href="{{ url_for('auth.logout') }}">退出登录</a>
+        </div>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for cat, msg in messages %}
+                    <div class="msg {{cat}}">{{msg}}</div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        <!-- 用户信息展示 -->
+        <div class="card">
+            <h3>账号基础信息</h3>
+            <div class="info-row">
+                <span class="label">用户名：</span>
+                <span class="value">{{ user.username }}</span>
+            </div>
+            <div class="info-row">
+                <span class="label">绑定手机：</span>
+                <span class="value">{{ user.phone if user.phone else '未填写' }}</span>
+            </div>
+            <div class="info-row">
+                <span class="label">注册时间：</span>
+                <span class="value">{{ user.create_time }}</span>
+            </div>
+        </div>
+
+        <!-- 修改信息表单 -->
+        <div class="card">
+            <h3>修改个人资料</h3>
+            <form method="post" action="{{ url_for('auth.profile') }}">
+                <div class="form-item">
+                    <label>新手机号</label>
+                    <input type="tel" name="phone" value="{{ user.phone or '' }}" placeholder="填写新手机号">
+                </div>
+                <div class="form-item">
+                    <label>旧密码（修改密码需填写）</label>
+                    <input type="password" name="old_pwd" placeholder="不修改密码留空">
+                </div>
+                <div class="form-item">
+                    <label>新密码</label>
+                    <input type="password" name="new_pwd" placeholder="不修改密码留空">
+                </div>
+                <button class="submit-btn" type="submit">保存修改</button>
+            </form>
+        </div>
+    </div>
+</body>
+</html>
