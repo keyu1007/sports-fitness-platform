@@ -1,5 +1,199 @@
 {% extends "base.html" %}
 {% block title %}内容详情 - {{ app_name }}{% endblock %}
+
+{% block extra_css %}
+<style>
+    .detail-layout {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 280px;
+        gap: 18px;
+        align-items: start;
+    }
+    .detail-cover {
+        margin: 18px 0;
+        border-radius: 6px;
+        overflow: hidden;
+        background: #F0F1F5;
+        aspect-ratio: 16 / 9;
+        max-height: 360px;
+    }
+    .detail-cover img {
+        width: 100%;
+        height: 100%;
+        max-height: 360px;
+        object-fit: cover;
+        display: block;
+    }
+    .detail-content {
+        color: var(--color-text);
+        line-height: 1.9;
+        word-break: break-word;
+    }
+    .detail-content h1,
+    .detail-content h2,
+    .detail-content h3 {
+        margin: 18px 0 10px;
+    }
+    .detail-content p {
+        margin-bottom: 12px;
+    }
+    .meta-row {
+        color: var(--color-text-light);
+        font-size: 14px;
+        margin-top: 8px;
+    }
+    .side-actions {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+    }
+    .plain-btn {
+        border: 1px solid var(--color-border);
+        background: #fff;
+        color: var(--color-text);
+    }
+    .action-btn.active {
+        border-color: var(--color-primary);
+        color: var(--color-primary-dark);
+        background: #FFF3EC;
+    }
+    @media (max-width: 860px) {
+        .detail-layout {
+            grid-template-columns: 1fr;
+        }
+    }
+</style>
+{% endblock %}
+
 {% block content %}
-<div class="container" style="margin-top:30px;"><h2>📖 内容详情</h2><p style="color:var(--color-text-light);">⚠️ 此页面待开发（角色3）</p></div>
+<div class="container" style="margin-top:30px; margin-bottom:40px;">
+    <div class="detail-layout">
+        <article class="card">
+            <a href="/api/content/page" class="btn plain-btn btn-sm" style="margin-bottom:16px;">返回列表</a>
+            <h1 id="title" style="font-size:30px; line-height:1.3;">加载中...</h1>
+            <div id="meta" class="meta-row"></div>
+            <div id="cover" class="detail-cover" style="display:none;"></div>
+            <div id="contentText" class="detail-content"></div>
+        </article>
+
+        <aside class="card">
+            <h2 style="font-size:18px; margin-bottom:12px;">内容信息</h2>
+            <div id="info" class="meta-row" style="margin-bottom:16px;"></div>
+            <div class="side-actions">
+                <button id="favoriteBtn" class="btn plain-btn action-btn" type="button">收藏 0</button>
+                <button id="likeBtn" class="btn plain-btn action-btn" type="button">点赞 0</button>
+            </div>
+        </aside>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    const contentId = {{ content_id }};
+    const typeLabels = {
+        article: "文章",
+        video: "视频",
+        image: "图集",
+        audio: "音频",
+    };
+    const debugTestUserId = "4";
+    let currentContent = null;
+
+    const els = {
+        title: document.getElementById("title"),
+        meta: document.getElementById("meta"),
+        cover: document.getElementById("cover"),
+        contentText: document.getElementById("contentText"),
+        info: document.getElementById("info"),
+        favoriteBtn: document.getElementById("favoriteBtn"),
+        likeBtn: document.getElementById("likeBtn"),
+    };
+
+    function escapeHtml(value) {
+        return String(value || "").replace(/[&<>"']/g, function (char) {
+            return { "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;" }[char];
+        });
+    }
+
+    function formatDate(value) {
+        return window.FitnessApp ? FitnessApp.formatDate(value, "YYYY-MM-DD") : (value || "");
+    }
+
+    function withDebugTestUser(url) {
+        const separator = url.indexOf("?") === -1 ? "?" : "&";
+        return `${url}${separator}test_user_id=${encodeURIComponent(debugTestUserId)}`;
+    }
+
+    function render(content) {
+        currentContent = content;
+        const typeLabel = typeLabels[content.content_type] || content.content_type || "内容";
+        els.title.textContent = content.title || "未命名内容";
+        els.meta.innerHTML = `
+            <span class="badge badge-info">${escapeHtml(content.category_name || "未分类")}</span>
+            <span class="badge badge-success">${escapeHtml(typeLabel)}</span>
+            <span style="margin-left:8px;">${escapeHtml(content.author || "平台教练")} · ${formatDate(content.published_at || content.created_at)}</span>
+        `;
+
+        const coverImage = content.cover_image || content.fallback_cover_image || "";
+        const fallbackImage = content.fallback_cover_image || coverImage;
+        els.cover.style.display = "block";
+        els.cover.innerHTML = `
+            <img src="${escapeHtml(coverImage)}"
+                 data-fallback="${escapeHtml(fallbackImage)}"
+                 alt="${escapeHtml(content.title)}"
+                 onerror="this.onerror=null;this.src=this.dataset.fallback;">
+        `;
+
+        els.contentText.innerHTML = content.content_text || "<p>暂无正文内容。</p>";
+        els.info.innerHTML = `
+            分类：${escapeHtml(content.category_name || "未分类")}<br>
+            类型：${escapeHtml(typeLabel)}<br>
+            作者：${escapeHtml(content.author || "平台教练")}<br>
+            发布时间：${formatDate(content.published_at || content.created_at)}
+        `;
+        updateActionButtons();
+    }
+
+    function updateActionButtons() {
+        if (!currentContent) return;
+        els.favoriteBtn.classList.toggle("active", !!currentContent.favorited);
+        els.likeBtn.classList.toggle("active", !!currentContent.liked);
+        els.favoriteBtn.textContent = `${currentContent.favorited ? "已收藏" : "收藏"} ${currentContent.favorite_count || 0}`;
+        els.likeBtn.textContent = `${currentContent.liked ? "已点赞" : "点赞"} ${currentContent.like_count || 0}`;
+    }
+
+    function loadDetail() {
+        FitnessApp.api.get(withDebugTestUser(`/api/content/detail/${contentId}`)).then(function (res) {
+            if (res.code !== 200) {
+                els.title.textContent = res.msg || "内容不存在";
+                els.contentText.innerHTML = "";
+                return;
+            }
+            render(res.data);
+        });
+    }
+
+    function toggle(action) {
+        FitnessApp.api.post(withDebugTestUser(`/api/content/${contentId}/${action}`), {}).then(function (res) {
+            if (res.code !== 200) {
+                FitnessApp.Toast.show(res.msg || "操作失败", "error");
+                return;
+            }
+            if (action === "favorite") {
+                currentContent.favorited = res.data.favorited;
+                currentContent.favorite_count = res.data.favorite_count;
+            } else {
+                currentContent.liked = res.data.liked;
+                currentContent.like_count = res.data.like_count;
+            }
+            updateActionButtons();
+        }).catch(function () {});
+    }
+
+    els.favoriteBtn.addEventListener("click", function () { toggle("favorite"); });
+    els.likeBtn.addEventListener("click", function () { toggle("like"); });
+
+    loadDetail();
+</script>
 {% endblock %}

@@ -1,5 +1,425 @@
 {% extends "base.html" %}
 {% block title %}教学内容 - {{ app_name }}{% endblock %}
+
+{% block extra_css %}
+<style>
+    .content-toolbar {
+        display: grid;
+        grid-template-columns: minmax(220px, 1fr) 180px 160px auto auto;
+        gap: 12px;
+        align-items: end;
+        margin-top: 18px;
+    }
+    .category-tabs {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        margin-top: 16px;
+    }
+    .tab-btn, .plain-btn {
+        border: 1px solid var(--color-border);
+        background: #fff;
+        color: var(--color-text);
+    }
+    .tab-btn.active {
+        border-color: var(--color-primary);
+        background: #FFF3EC;
+        color: var(--color-primary-dark);
+    }
+    .content-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+        gap: 16px;
+        margin-top: 18px;
+    }
+    .content-card {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        min-height: 100%;
+    }
+    .cover {
+        aspect-ratio: 16 / 9;
+        height: auto;
+        border-radius: 6px;
+        background: #F0F1F5;
+        overflow: hidden;
+    }
+    .cover img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+    }
+    .cover-placeholder {
+        height: 100%;
+        color: var(--color-text-light);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 14px;
+    }
+    .content-title {
+        color: var(--color-text);
+        font-size: 18px;
+        font-weight: 600;
+        line-height: 1.35;
+    }
+    .content-title:hover {
+        color: var(--color-primary);
+    }
+    .meta {
+        color: var(--color-text-light);
+        font-size: 13px;
+    }
+    .card-actions {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+        margin-top: auto;
+    }
+    .action-btn.active {
+        border-color: var(--color-primary);
+        color: var(--color-primary-dark);
+        background: #FFF3EC;
+    }
+    .similar-divider {
+        grid-column: 1 / -1;
+        color: var(--color-text-light);
+        font-size: 14px;
+        padding: 4px 0;
+    }
+    .empty {
+        margin-top: 18px;
+        color: var(--color-text-light);
+        text-align: center;
+        padding: 35px 0;
+    }
+    @media (max-width: 820px) {
+        .content-toolbar {
+            grid-template-columns: 1fr;
+        }
+    }
+</style>
+{% endblock %}
+
 {% block content %}
-<div class="container" style="margin-top:30px;"><h2>📚 教学内容</h2><p style="color:var(--color-text-light);">⚠️ 此页面待开发（角色3 - 教学内容模块）</p></div>
+<div class="container" style="margin-top:30px; margin-bottom:40px;">
+    <div class="flex-between" style="gap:16px; flex-wrap:wrap;">
+        <div>
+            <h1 style="font-size:28px;">教学内容</h1>
+            <p style="color:var(--color-text-light);">按分类浏览训练教程，搜索会自动优先展示最相关内容。</p>
+        </div>
+        <button id="favoriteEntry" class="btn plain-btn" type="button">我的收藏</button>
+    </div>
+
+    <div class="card" style="margin-top:20px;">
+        <h2 style="font-size:18px; margin-bottom:4px;">健身分类</h2>
+        <div id="categoryTabs" class="category-tabs">
+            <button class="btn tab-btn active" type="button" data-id="">全部</button>
+        </div>
+
+        <form id="filterForm" class="content-toolbar">
+            <div class="form-group" style="margin-bottom:0;">
+                <label class="form-label" for="keyword">关键词</label>
+                <input id="keyword" class="form-input" name="keyword" placeholder="输入标题、动作或训练目标">
+            </div>
+            <div class="form-group" style="margin-bottom:0;">
+                <label class="form-label" for="categoryId">分类</label>
+                <select id="categoryId" class="form-input" name="category_id">
+                    <option value="">全部分类</option>
+                </select>
+            </div>
+            <div class="form-group" style="margin-bottom:0;">
+                <label class="form-label" for="contentType">类型</label>
+                <select id="contentType" class="form-input" name="content_type">
+                    <option value="">全部类型</option>
+                    {% for value, label in content_types.items() %}
+                    <option value="{{ value }}">{{ label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <button class="btn btn-primary" type="submit">搜索</button>
+            <button id="resetBtn" class="btn plain-btn" type="button">重置</button>
+        </form>
+    </div>
+
+    <div id="summary" class="meta" style="margin-top:16px;"></div>
+    <div id="contentList" class="content-grid"></div>
+    <div id="emptyState" class="card empty" style="display:none;">暂无符合条件的教学内容</div>
+    <div id="pagination" class="pagination"></div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    const state = {
+        page: 1,
+        pageSize: 9,
+        keyword: "",
+        category_id: "",
+        content_type: "",
+        favoritesOnly: false,
+    };
+
+    const typeLabels = {
+        article: "文章",
+        video: "视频",
+        image: "图集",
+        audio: "音频",
+    };
+    const debugTestUserId = "4";
+
+    const els = {
+        tabs: document.getElementById("categoryTabs"),
+        form: document.getElementById("filterForm"),
+        keyword: document.getElementById("keyword"),
+        categoryId: document.getElementById("categoryId"),
+        contentType: document.getElementById("contentType"),
+        list: document.getElementById("contentList"),
+        empty: document.getElementById("emptyState"),
+        pagination: document.getElementById("pagination"),
+        summary: document.getElementById("summary"),
+        resetBtn: document.getElementById("resetBtn"),
+        favoriteEntry: document.getElementById("favoriteEntry"),
+    };
+
+    function escapeHtml(value) {
+        return String(value || "").replace(/[&<>"']/g, function (char) {
+            return { "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;" }[char];
+        });
+    }
+
+    function formatDate(value) {
+        return window.FitnessApp ? FitnessApp.formatDate(value, "YYYY-MM-DD") : (value || "");
+    }
+
+    function apiGet(url, params) {
+        return FitnessApp.api.get(url, params).then(function (res) {
+            if (res.code !== 200) {
+                FitnessApp.Toast.show(res.msg || "请求失败", "error");
+                return Promise.reject(res);
+            }
+            return res.data;
+        });
+    }
+
+    function withDebugTestUser(url) {
+        const separator = url.indexOf("?") === -1 ? "?" : "&";
+        return `${url}${separator}test_user_id=${encodeURIComponent(debugTestUserId)}`;
+    }
+
+    function loadCategories() {
+        return apiGet("/api/content/categories").then(function (categories) {
+            categories.forEach(function (cat) {
+                const tab = document.createElement("button");
+                tab.className = "btn tab-btn";
+                tab.type = "button";
+                tab.dataset.id = cat.id;
+                tab.textContent = cat.name;
+                els.tabs.appendChild(tab);
+
+                const option = document.createElement("option");
+                option.value = cat.id;
+                option.textContent = cat.name;
+                els.categoryId.appendChild(option);
+            });
+        });
+    }
+
+    function paramsForList() {
+        return {
+            format: "json",
+            test_user_id: debugTestUserId,
+            keyword: state.keyword,
+            category_id: state.category_id,
+            content_type: state.content_type,
+            page: state.page,
+            page_size: state.pageSize,
+        };
+    }
+
+    function loadContents() {
+        const url = state.favoritesOnly ? "/api/content/my-favorites" : "/api/content/list";
+        const params = state.favoritesOnly
+            ? { test_user_id: debugTestUserId, page: state.page, page_size: state.pageSize }
+            : paramsForList();
+
+        return apiGet(url, params).then(function (data) {
+            renderList(data.list || []);
+            renderPagination(data);
+            els.summary.textContent = state.favoritesOnly
+                ? `我的收藏，共 ${data.total || 0} 条`
+                : `共找到 ${data.total || 0} 条教学内容`;
+        }).catch(function () {
+            if (state.favoritesOnly) {
+                state.favoritesOnly = false;
+                els.favoriteEntry.textContent = "我的收藏";
+            }
+        });
+    }
+
+    function renderList(items) {
+        els.list.innerHTML = "";
+        els.empty.style.display = items.length ? "none" : "block";
+        let similarShown = false;
+
+        items.forEach(function (item) {
+            if (item.match_level === "similar" && !similarShown) {
+                similarShown = true;
+                const divider = document.createElement("div");
+                divider.className = "similar-divider";
+                divider.textContent = "以下为相似结果";
+                els.list.appendChild(divider);
+            }
+
+            const card = document.createElement("article");
+            card.className = "card content-card";
+            const coverImage = item.cover_image || item.fallback_cover_image || "";
+            const fallbackImage = item.fallback_cover_image || coverImage;
+            card.innerHTML = `
+                <a class="cover" href="/api/content/view/${item.id}">
+                    <img src="${escapeHtml(coverImage)}"
+                         data-fallback="${escapeHtml(fallbackImage)}"
+                         alt="${escapeHtml(item.title)}"
+                         onerror="this.onerror=null;this.src=this.dataset.fallback;">
+                </a>
+                <div>
+                    ${item.match_label ? `<span class="badge ${item.match_level === "best" ? "badge-warning" : "badge-info"}">${escapeHtml(item.match_label)}</span>` : ""}
+                    <a class="content-title" href="/api/content/view/${item.id}">${escapeHtml(item.title)}</a>
+                </div>
+                <div class="meta">
+                    ${escapeHtml(item.category_name || "未分类")} · ${escapeHtml(typeLabels[item.content_type] || item.content_type || "内容")}
+                </div>
+                <div class="meta">
+                    ${escapeHtml(item.author || "平台教练")} · ${formatDate(item.published_at || item.created_at)}
+                </div>
+                <div class="card-actions">
+                    <button class="btn btn-sm plain-btn action-btn ${item.favorited ? "active" : ""}" type="button"
+                            data-action="favorite" data-id="${item.id}">
+                        ${item.favorited ? "已收藏" : "收藏"} <span>${item.favorite_count || 0}</span>
+                    </button>
+                    <button class="btn btn-sm plain-btn action-btn ${item.liked ? "active" : ""}" type="button"
+                            data-action="like" data-id="${item.id}">
+                        ${item.liked ? "已点赞" : "点赞"} <span>${item.like_count || 0}</span>
+                    </button>
+                </div>
+            `;
+            els.list.appendChild(card);
+        });
+    }
+
+    function renderPagination(data) {
+        const total = data.total || 0;
+        const totalPages = Math.max(1, Math.ceil(total / state.pageSize));
+        els.pagination.innerHTML = "";
+        if (totalPages <= 1) return;
+
+        const prev = pageButton("上一页", Math.max(1, state.page - 1), state.page === 1);
+        els.pagination.appendChild(prev);
+
+        for (let page = 1; page <= totalPages; page += 1) {
+            if (page === 1 || page === totalPages || Math.abs(page - state.page) <= 2) {
+                const btn = pageButton(String(page), page, false);
+                if (page === state.page) btn.classList.add("active");
+                els.pagination.appendChild(btn);
+            }
+        }
+
+        const next = pageButton("下一页", Math.min(totalPages, state.page + 1), state.page >= totalPages);
+        els.pagination.appendChild(next);
+    }
+
+    function pageButton(text, page, disabled) {
+        const el = document.createElement("span");
+        el.textContent = text;
+        el.style.cursor = disabled ? "not-allowed" : "pointer";
+        el.style.opacity = disabled ? "0.5" : "1";
+        if (!disabled) {
+            el.addEventListener("click", function () {
+                state.page = page;
+                loadContents();
+            });
+        }
+        return el;
+    }
+
+    function toggleAction(button) {
+        const action = button.dataset.action;
+        const id = button.dataset.id;
+        FitnessApp.api.post(withDebugTestUser(`/api/content/${id}/${action}`), {}).then(function (res) {
+            if (res.code !== 200) {
+                FitnessApp.Toast.show(res.msg || "操作失败", "error");
+                return;
+            }
+            const active = action === "favorite" ? res.data.favorited : res.data.liked;
+            const count = action === "favorite" ? res.data.favorite_count : res.data.like_count;
+            button.classList.toggle("active", active);
+            button.innerHTML = `${active ? (action === "favorite" ? "已收藏" : "已点赞") : (action === "favorite" ? "收藏" : "点赞")} <span>${count || 0}</span>`;
+        }).catch(function () {});
+    }
+
+    els.form.addEventListener("submit", function (event) {
+        event.preventDefault();
+        state.page = 1;
+        state.favoritesOnly = false;
+        state.keyword = els.keyword.value.trim();
+        state.category_id = els.categoryId.value;
+        state.content_type = els.contentType.value;
+        els.favoriteEntry.textContent = "我的收藏";
+        updateTabs();
+        loadContents();
+    });
+
+    els.resetBtn.addEventListener("click", function () {
+        state.page = 1;
+        state.keyword = "";
+        state.category_id = "";
+        state.content_type = "";
+        state.favoritesOnly = false;
+        els.keyword.value = "";
+        els.categoryId.value = "";
+        els.contentType.value = "";
+        els.favoriteEntry.textContent = "我的收藏";
+        updateTabs();
+        loadContents();
+    });
+
+    els.tabs.addEventListener("click", function (event) {
+        const button = event.target.closest("button[data-id]");
+        if (!button) return;
+        state.page = 1;
+        state.favoritesOnly = false;
+        state.category_id = button.dataset.id;
+        els.categoryId.value = state.category_id;
+        els.favoriteEntry.textContent = "我的收藏";
+        updateTabs();
+        loadContents();
+    });
+
+    els.categoryId.addEventListener("change", function () {
+        state.category_id = els.categoryId.value;
+        updateTabs();
+    });
+
+    els.favoriteEntry.addEventListener("click", function () {
+        state.page = 1;
+        state.favoritesOnly = !state.favoritesOnly;
+        els.favoriteEntry.textContent = state.favoritesOnly ? "返回全部内容" : "我的收藏";
+        loadContents();
+    });
+
+    els.list.addEventListener("click", function (event) {
+        const button = event.target.closest("button[data-action]");
+        if (button) toggleAction(button);
+    });
+
+    function updateTabs() {
+        els.tabs.querySelectorAll("button[data-id]").forEach(function (button) {
+            button.classList.toggle("active", button.dataset.id === state.category_id);
+        });
+    }
+
+    loadCategories().then(loadContents);
+</script>
 {% endblock %}
