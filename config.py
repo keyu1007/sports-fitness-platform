@@ -41,7 +41,7 @@ class Config:
     DB_HOST = os.environ.get("DB_HOST") or "127.0.0.1"
     DB_PORT = int(os.environ.get("DB_PORT", 3306))
     DB_USER = os.environ.get("DB_USER") or "root"
-    DB_PASSWORD = os.environ.get("DB_PASSWORD") or "123456"
+    DB_PASSWORD = os.environ.get("DB_PASSWORD") or "4321"
     DB_NAME = os.environ.get("DB_NAME") or "sports_fitness_db"
     DB_CHARSET = "utf8mb4"
 

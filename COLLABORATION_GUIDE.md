@@ -1,6 +1,6 @@
 # 🏋️ 体育健身指导平台 - 团队协作操作指南
 
-> **适用对象**：全部 8 名团队成员  
+> **适用对象**：全部 8 名团队成员
 > **阅读顺序**：组长先读 → 全员必读 → 各自阅读自己角色的章节
 
 ---
@@ -119,16 +119,16 @@ git push origin main
 
 **第4周组长汇总清单：**
 
-| 收到谁的文件 | 要合并到项目哪里 |
-|-------------|-----------------|
-| 角色2 | `app/modules/auth/` 整个文件夹 |
-| 角色3 | `app/modules/content/` 整个文件夹 |
-| 角色4 | `app/modules/qa/` 整个文件夹 |
-| 角色5 | `app/modules/admin_content/` 整个文件夹 |
-| 角色6 | `app/modules/admin_system/` 整个文件夹 |
-| 角色7 | `app/modules/admin_log/` 整个文件夹 |
-| 角色1（自己） | `app/modules/stats/` + `db/` |
-| 角色8 | 测试用例文件 + 课程设计文档 |
+| 收到谁的文件  | 要合并到项目哪里                          |
+| ------------- | ----------------------------------------- |
+| 角色2         | `app/modules/auth/` 整个文件夹          |
+| 角色3         | `app/modules/content/` 整个文件夹       |
+| 角色4         | `app/modules/qa/` 整个文件夹            |
+| 角色5         | `app/modules/admin_content/` 整个文件夹 |
+| 角色6         | `app/modules/admin_system/` 整个文件夹  |
+| 角色7         | `app/modules/admin_log/` 整个文件夹     |
+| 角色1（自己） | `app/modules/stats/` + `db/`          |
+| 角色8         | 测试用例文件 + 课程设计文档               |
 
 > ⚠️ **注意**：如果有人修改了公共文件（如 `utils/auth.py`、`config.py`、`app/__init__.py`），需要组长手动对比合并，非常容易出错。**这就是为什么推荐用 Git。**
 
@@ -139,10 +139,12 @@ git push origin main
 ### 2.1 安装 Python 和 MySQL
 
 **Python**（要求 >= 3.8）：
+
 - 下载地址：https://www.python.org/downloads/
 - 安装时**勾选 "Add Python to PATH"**
 
 **MySQL**（要求 >= 5.7）：
+
 - 下载地址：https://dev.mysql.com/downloads/mysql/
 - 记住自己设置的 root 密码
 
@@ -207,10 +209,12 @@ DB_NAME = "sports_fitness_db"  # 数据库名称
 ```
 
 > ⚠️ 如果 MySQL 的 root 密码不是 `123456`，先用 root 登录 MySQL 后执行：
+>
 > ```sql
 > ALTER USER 'fitness_app'@'localhost' IDENTIFIED BY '你的新密码';
 > FLUSH PRIVILEGES;
 > ```
+>
 > 然后把 config.py 里的密码改成你设的新密码。
 
 ### 2.6 验证环境是否正常
@@ -226,6 +230,7 @@ python app.py
 ## 三、各角色开发指南
 
 > 📌 **通用原则**：
+>
 > 1. 你只需要修改**自己模块文件夹**的代码，**不要改别人的文件夹**
 > 2. 如果确实需要改公共文件（utils/、config.py、app/__init__.py），先和组长沟通
 > 3. 开发过程中随时可以运行 `python app.py` 测试你的接口
@@ -252,13 +257,13 @@ sports_fitness_platform/
 
 #### 📝 你要实现的功能
 
-| 功能 | 接口/页面 | 说明 |
-|------|----------|------|
-| 全站概览 | `GET /api/stats/overview` | 用户总数、内容数、问答数、今日打卡等 |
-| 内容统计 | `GET /api/stats/content` | 分类分布、热门Top10 |
-| 用户统计 | `GET /api/stats/user` | 注册趋势、打卡排行 |
-| 打卡统计 | `GET /api/stats/checkin` | 每日打卡趋势 |
-| 统计看板页面 | `GET /api/stats/dashboard` | HTML页面，建议用 ECharts 图表 |
+| 功能         | 接口/页面                    | 说明                                 |
+| ------------ | ---------------------------- | ------------------------------------ |
+| 全站概览     | `GET /api/stats/overview`  | 用户总数、内容数、问答数、今日打卡等 |
+| 内容统计     | `GET /api/stats/content`   | 分类分布、热门Top10                  |
+| 用户统计     | `GET /api/stats/user`      | 注册趋势、打卡排行                   |
+| 打卡统计     | `GET /api/stats/checkin`   | 每日打卡趋势                         |
+| 统计看板页面 | `GET /api/stats/dashboard` | HTML页面，建议用 ECharts 图表        |
 
 #### 🔧 开发步骤
 
@@ -274,6 +279,7 @@ sports_fitness_platform/
 #### 📌 公共文件维护
 
 如果发现 `utils/` 或 `db/schema.sql` 需要修改（比如加字段、加工具函数）：
+
 1. 先在群里通知所有人
 2. 修改完后在 Git 上提交，让大家 `git pull` 同步
 
@@ -296,17 +302,17 @@ sports_fitness_platform/
 
 #### 📝 你要实现的功能
 
-| 功能 | 接口 | 方法 | 需要登录 |
-|------|------|------|:---:|
-| 用户注册 | `/api/auth/register` | POST | ❌ |
-| 用户登录 | `/api/auth/login` | POST | ❌ |
-| 用户注销 | `/api/auth/logout` | POST | ✅ |
-| 获取个人信息 | `/api/auth/profile` | GET | ✅ |
-| 修改密码 | `/api/auth/password` | PUT | ✅ |
-| 上传头像 | `/api/auth/avatar` | POST | ✅ |
-| 编辑个人资料 | `/api/auth/profile` | PUT | ✅ |
-| 新增打卡 | `/api/auth/checkin` | POST | ✅ |
-| 打卡统计 | `/api/auth/checkin/stats` | GET | ✅ |
+| 功能         | 接口                        | 方法 | 需要登录 |
+| ------------ | --------------------------- | ---- | :------: |
+| 用户注册     | `/api/auth/register`      | POST |    ❌    |
+| 用户登录     | `/api/auth/login`         | POST |    ❌    |
+| 用户注销     | `/api/auth/logout`        | POST |    ✅    |
+| 获取个人信息 | `/api/auth/profile`       | GET  |    ✅    |
+| 修改密码     | `/api/auth/password`      | PUT  |    ✅    |
+| 上传头像     | `/api/auth/avatar`        | POST |    ✅    |
+| 编辑个人资料 | `/api/auth/profile`       | PUT  |    ✅    |
+| 新增打卡     | `/api/auth/checkin`       | POST |    ✅    |
+| 打卡统计     | `/api/auth/checkin/stats` | GET  |    ✅    |
 
 #### 🔧 开发步骤
 
@@ -371,15 +377,15 @@ sports_fitness_platform/
 
 #### 📝 你要实现的功能
 
-| 功能 | 接口 | 方法 | 需要登录 |
-|------|------|------|:---:|
-| 分类导航列表 | `/api/content/categories` | GET | ❌ |
-| 内容分页列表 | `/api/content/list` | GET | ❌ |
-| 内容详情 | `/api/content/detail/<int:id>` | GET | ❌ |
-| 标题模糊搜索 | `/api/content/search` | GET | ❌ |
-| 收藏/取消收藏 | `/api/content/<int:id>/favorite` | POST | ✅ |
-| 点赞/取消点赞 | `/api/content/<int:id>/like` | POST | ✅ |
-| 我的收藏列表 | `/api/content/my-favorites` | GET | ✅ |
+| 功能          | 接口                               | 方法 | 需要登录 |
+| ------------- | ---------------------------------- | ---- | :------: |
+| 分类导航列表  | `/api/content/categories`        | GET  |    ❌    |
+| 内容分页列表  | `/api/content/list`              | GET  |    ❌    |
+| 内容详情      | `/api/content/detail/<int:id>`   | GET  |    ❌    |
+| 标题模糊搜索  | `/api/content/search`            | GET  |    ❌    |
+| 收藏/取消收藏 | `/api/content/<int:id>/favorite` | POST |    ✅    |
+| 点赞/取消点赞 | `/api/content/<int:id>/like`     | POST |    ✅    |
+| 我的收藏列表  | `/api/content/my-favorites`      | GET  |    ✅    |
 
 #### 🔧 关键代码提示
 
@@ -437,13 +443,13 @@ sports_fitness_platform/
 
 #### 📝 你要实现的功能
 
-| 功能 | 接口 | 方法 | 需要登录 |
-|------|------|------|:---:|
-| 发布提问 | `/api/qa/question` | POST | ✅ |
-| 问答广场列表 | `/api/qa/list` | GET | ❌ |
-| 问题详情+回复 | `/api/qa/detail/<int:id>` | GET | ❌ |
-| 用户回复 | `/api/qa/<int:id>/answer` | POST | ✅ |
-| 标记最佳答案 | `/api/qa/answer/<int:id>/best` | PUT | ✅(教练/管理员) |
+| 功能          | 接口                             | 方法 |    需要登录    |
+| ------------- | -------------------------------- | ---- | :-------------: |
+| 发布提问      | `/api/qa/question`             | POST |       ✅       |
+| 问答广场列表  | `/api/qa/list`                 | GET  |       ❌       |
+| 问题详情+回复 | `/api/qa/detail/<int:id>`      | GET  |       ❌       |
+| 用户回复      | `/api/qa/<int:id>/answer`      | POST |       ✅       |
+| 标记最佳答案  | `/api/qa/answer/<int:id>/best` | PUT  | ✅(教练/管理员) |
 
 #### 🔧 关键代码提示
 
@@ -495,14 +501,14 @@ sports_fitness_platform/
 
 #### 📝 你要实现的功能
 
-| 功能 | 接口 | 方法 |
-|------|------|------|
-| 分类列表/新增 | `/api/admin/content/categories` | GET / POST |
-| 编辑/删除分类 | `/api/admin/content/categories/<int:id>` | PUT / DELETE |
-| 内容列表/发布 | `/api/admin/content/contents` | GET / POST |
-| 编辑/下架内容 | `/api/admin/content/contents/<int:id>` | PUT |
-| 文件上传 | `/api/admin/content/upload` | POST |
-| _(加分)_ Excel导入导出 | `/api/admin/content/excel` | GET / POST |
+| 功能                     | 接口                                       | 方法         |
+| ------------------------ | ------------------------------------------ | ------------ |
+| 分类列表/新增            | `/api/admin/content/categories`          | GET / POST   |
+| 编辑/删除分类            | `/api/admin/content/categories/<int:id>` | PUT / DELETE |
+| 内容列表/发布            | `/api/admin/content/contents`            | GET / POST   |
+| 编辑/下架内容            | `/api/admin/content/contents/<int:id>`   | PUT          |
+| 文件上传                 | `/api/admin/content/upload`              | POST         |
+| _(加分)_ Excel导入导出 | `/api/admin/content/excel`               | GET / POST   |
 
 #### 🔧 关键代码提示
 
@@ -576,16 +582,16 @@ sports_fitness_platform/
 
 #### 📝 你要实现的功能
 
-| 功能 | 接口 | 方法 |
-|------|------|------|
-| 用户列表 | `/api/admin/system/users` | GET |
-| 冻结/解冻用户 | `/api/admin/system/users/<int:id>/freeze` | PUT |
-| 重置密码 | `/api/admin/system/users/<int:id>/password` | PUT |
-| 分配角色 | `/api/admin/system/users/<int:id>/role` | PUT |
-| 删除违规问答 | `/api/admin/system/questions/<int:id>` | DELETE |
-| 置顶/取消置顶 | `/api/admin/system/questions/<int:id>/top` | PUT |
-| 留言审核列表 | `/api/admin/system/messages` | GET |
-| 通过/驳回/回复 | `/api/admin/system/messages/<int:id>/approve` | PUT |
+| 功能           | 接口                                            | 方法   |
+| -------------- | ----------------------------------------------- | ------ |
+| 用户列表       | `/api/admin/system/users`                     | GET    |
+| 冻结/解冻用户  | `/api/admin/system/users/<int:id>/freeze`     | PUT    |
+| 重置密码       | `/api/admin/system/users/<int:id>/password`   | PUT    |
+| 分配角色       | `/api/admin/system/users/<int:id>/role`       | PUT    |
+| 删除违规问答   | `/api/admin/system/questions/<int:id>`        | DELETE |
+| 置顶/取消置顶  | `/api/admin/system/questions/<int:id>/top`    | PUT    |
+| 留言审核列表   | `/api/admin/system/messages`                  | GET    |
+| 通过/驳回/回复 | `/api/admin/system/messages/<int:id>/approve` | PUT    |
 
 #### 🔧 关键代码提示
 
@@ -645,11 +651,11 @@ sports_fitness_platform/
 
 #### 📝 你要实现的功能
 
-| 功能 | 接口 | 方法 | 需要登录 |
-|------|------|------|:---:|
-| 用户发表留言 | `/api/admin/log/messages` | POST | ✅ |
-| 留言列表查询 | `/api/admin/log/messages` | GET | ✅(admin) |
-| 操作日志查询 | `/api/admin/log/logs` | GET | ✅(admin) |
+| 功能         | 接口                        | 方法 | 需要登录 |
+| ------------ | --------------------------- | ---- | :-------: |
+| 用户发表留言 | `/api/admin/log/messages` | POST |    ✅    |
+| 留言列表查询 | `/api/admin/log/messages` | GET  | ✅(admin) |
+| 操作日志查询 | `/api/admin/log/logs`     | GET  | ✅(admin) |
 
 #### 🔧 关键代码提示
 
@@ -725,14 +731,14 @@ sports_fitness_platform/
 
 #### 📝 你的任务
 
-| 任务 | 说明 |
-|------|------|
-| 编写测试用例 | 用 Excel 列出：模块、功能点、操作步骤、预期结果、实际结果 |
-| 功能测试 | 手动测试每个接口是否正常工作 |
-| 验证触发器 | INSERT/DELETE favorites → 检查 contents.favorite_count 是否变化 |
-| 验证存储过程 | CALL sp_user_checkin_stats(4, 2025, 7) → 检查返回结果 |
-| 验证事务 | 模拟发布内容+日志写入，手动让日志写入失败，检查回滚 |
-| 课程设计文档 | 按学校模板撰写（包含E-R图、表结构、功能说明、测试报告） |
+| 任务         | 说明                                                             |
+| ------------ | ---------------------------------------------------------------- |
+| 编写测试用例 | 用 Excel 列出：模块、功能点、操作步骤、预期结果、实际结果        |
+| 功能测试     | 手动测试每个接口是否正常工作                                     |
+| 验证触发器   | INSERT/DELETE favorites → 检查 contents.favorite_count 是否变化 |
+| 验证存储过程 | CALL sp_user_checkin_stats(4, 2025, 7) → 检查返回结果           |
+| 验证事务     | 模拟发布内容+日志写入，手动让日志写入失败，检查回滚              |
+| 课程设计文档 | 按学校模板撰写（包含E-R图、表结构、功能说明、测试报告）          |
 
 #### 🔧 触发器验证 SQL
 
@@ -798,6 +804,7 @@ docs: 文档更新
 ```
 
 示例：
+
 ```
 feat(auth): 实现注册接口，含密码加密和参数校验
 feat(content): 完成内容列表分页和分类筛选
@@ -825,6 +832,7 @@ fix(qa): 修复回复计数未更新的 bug
 **原因**：没装依赖，或虚拟环境没激活。
 
 **解决**：
+
 ```bash
 # 确认虚拟环境已激活（命令行前面有 (venv) 标识）
 # 如果没有，先激活：
@@ -839,6 +847,7 @@ pip install -r requirements.txt
 **原因**：MySQL 没启动，或 config.py 配置错误。
 
 **解决**：
+
 1. 确认 MySQL 服务已启动（任务管理器 → 服务 → MySQL 状态是否"正在运行"）
 2. 检查 `config.py` 中的 DB_HOST、DB_USER、DB_PASSWORD 是否正确
 3. 尝试用命令行测试：`mysql -u fitness_app -p`
@@ -848,6 +857,7 @@ pip install -r requirements.txt
 **原因**：密码哈希相关，通常是因为 werkzeug 版本问题。
 
 **解决**：
+
 ```bash
 pip install Werkzeug==2.3.7
 ```
@@ -855,10 +865,12 @@ pip install Werkzeug==2.3.7
 ### Q4: 我的接口返回 404
 
 **可能原因**：
+
 1. URL 写错了 — 检查蓝图前缀 + 路由路径
 2. route 装饰器没生效 — 确认 `routes.py` 中 `@xxx_bp.route(...)` 的 `xxx_bp` 是否与 `__init__.py` 中的蓝图名称一致
 
 **每个模块的 URL 前缀对照**：
+
 ```
 /auth/xxx         → /api/auth/xxx
 /content/xxx      → /api/content/xxx
