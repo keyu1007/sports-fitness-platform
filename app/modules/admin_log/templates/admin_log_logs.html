@@ -1,1 +1,352 @@
-{% extends "base.html" %}{% block title %}操作日志 - 后台 - {{ app_name }}{% endblock %}{% block content %}<div class="container" style="margin-top:30px;"><h2>📋 操作日志</h2><p style="color:var(--color-text-light);">⚠️ 此页面待开发（角色7）</p></div>{% endblock %}
+{% extends "base.html" %}
+
+{% block title %}留言管理 - {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid mt-4">
+    <h2>📋 留言管理</h2>
+    <p class="text-muted">管理用户提交的留言，审核通过后可展示，管理员可回复</p>
+
+    <!-- 筛选条件 -->
+    <div class="card mb-4">
+        <div class="card-body">
+            <div class="row">
+                <div class="col-md-3">
+                    <label class="form-label">审核状态</label>
+                    <select id="filterStatus" class="form-select">
+                        <option value="">全部</option>
+                        <option value="pending">待审核</option>
+                        <option value="approved">已通过</option>
+                        <option value="rejected">已驳回</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">关键词</label>
+                    <input type="text" id="filterKeyword" class="form-control" placeholder="搜索留言内容">
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">用户ID</label>
+                    <input type="number" id="filterUserId" class="form-control" placeholder="输入用户ID">
+                </div>
+                <div class="col-md-3 d-flex align-items-end">
+                    <button class="btn btn-primary me-2" onclick="loadMessages()">🔍 查询</button>
+                    <button class="btn btn-outline-secondary" onclick="resetFilters()">重置</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 留言列表 -->
+    <div class="card">
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <span>留言列表</span>
+            <span id="totalCount" class="badge bg-secondary">共 0 条</span>
+        </div>
+        <div class="card-body" id="messageList">
+            <div class="text-center py-5" id="loadingHint">
+                <div class="spinner-border text-primary" role="status"></div>
+                <p class="mt-2">加载中...</p>
+            </div>
+        </div>
+        <!-- 分页 -->
+        <div class="card-footer">
+            <nav>
+                <ul class="pagination justify-content-center mb-0" id="pagination"></ul>
+            </nav>
+        </div>
+    </div>
+</div>
+
+<!-- 回复/审核模态框 -->
+<div class="modal fade" id="messageModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="modalTitle">审核留言</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-3">
+                    <label class="form-label">留言内容</label>
+                    <div class="p-2 bg-light rounded" id="modalContent"></div>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">审核操作</label>
+                    <select id="modalAction" class="form-select">
+                        <option value="approved">✅ 通过</option>
+                        <option value="rejected">❌ 驳回</option>
+                    </select>
+                </div>
+                <div class="mb-3" id="replyGroup">
+                    <label class="form-label">回复内容（可选）</label>
+                    <textarea id="modalReply" class="form-control" rows="3" placeholder="输入管理员回复内容..."></textarea>
+                    <small class="text-muted">最多500字</small>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                <button type="button" class="btn btn-primary" id="modalSubmitBtn">确认审核</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    let currentPage = 1;
+    let pageSize = 10;
+    let totalPages = 1;
+
+    // 加载留言列表
+    async function loadMessages(page = 1) {
+        currentPage = page;
+        const status = document.getElementById('filterStatus').value;
+        const keyword = document.getElementById('filterKeyword').value;
+        const userId = document.getElementById('filterUserId').value;
+
+        const params = new URLSearchParams();
+        params.append('page', page);
+        params.append('page_size', pageSize);
+        if (status) params.append('status', status);
+        if (keyword) params.append('keyword', keyword);
+        if (userId) params.append('user_id', userId);
+
+        try {
+            const response = await fetch(`/api/admin/log/messages?${params}`, {
+                headers: { 'X-Requested-With': 'XMLHttpRequest' }
+            });
+            const result = await response.json();
+
+            if (result.code === 200) {
+                renderMessages(result.data.list);
+                renderPagination(result.data.pagination);
+                document.getElementById('totalCount').textContent = `共 ${result.data.pagination.total} 条`;
+            } else {
+                showError(result.msg);
+            }
+        } catch (err) {
+            showError('加载失败: ' + err.message);
+        }
+    }
+
+    // 渲染留言列表
+    function renderMessages(messages) {
+        const container = document.getElementById('messageList');
+        if (!messages || messages.length === 0) {
+            container.innerHTML = `
+                <div class="text-center py-5 text-muted">
+                    <i class="bi bi-inbox fs-1"></i>
+                    <p class="mt-2">暂无留言</p>
+                </div>
+            `;
+            return;
+        }
+
+        let html = '<div class="list-group">';
+        const statusMap = {
+            'pending': { label: '待审核', class: 'warning' },
+            'approved': { label: '已通过', class: 'success' },
+            'rejected': { label: '已驳回', class: 'danger' }
+        };
+
+        messages.forEach(msg => {
+            const statusInfo = statusMap[msg.status] || { label: msg.status, class: 'secondary' };
+            const createdAt = new Date(msg.created_at).toLocaleString('zh-CN');
+            const hasReply = msg.reply_content && msg.status === 'approved';
+
+            html += `
+                <div class="list-group-item list-group-item-action">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div class="flex-grow-1">
+                            <div class="d-flex align-items-center mb-1">
+                                <span class="badge bg-${statusInfo.class} me-2">${statusInfo.label}</span>
+                                <span class="text-muted small">用户: ${msg.username || '用户ID:' + msg.user_id}</span>
+                            </div>
+                            <p class="mb-1">${escapeHtml(msg.content)}</p>
+                            <div class="small text-muted">
+                                发表于: ${createdAt}
+                            </div>
+                            ${hasReply ? `
+                                <div class="mt-2 p-2 bg-light rounded">
+                                    <strong>💬 管理员回复:</strong>
+                                    <span>${escapeHtml(msg.reply_content)}</span>
+                                    ${msg.replier_name ? `<span class="text-muted small"> (${msg.replier_name})</span>` : ''}
+                                </div>
+                            ` : ''}
+                        </div>
+                        <div>
+                            ${msg.status === 'pending' ? `
+                                <button class="btn btn-sm btn-primary me-1" onclick="openModal(${msg.id}, '${escapeHtml(msg.content)}')">
+                                    🔍 审核
+                                </button>
+                            ` : ''}
+                            ${msg.status === 'approved' && !msg.reply_content ? `
+                                <button class="btn btn-sm btn-success" onclick="openReplyModal(${msg.id}, '${escapeHtml(msg.content)}')">
+                                    💬 回复
+                                </button>
+                            ` : ''}
+                        </div>
+                    </div>
+                </div>
+            `;
+        });
+
+        html += '</div>';
+        container.innerHTML = html;
+    }
+
+    // 打开审核模态框
+    function openModal(messageId, content) {
+        document.getElementById('modalTitle').textContent = '审核留言';
+        document.getElementById('modalContent').textContent = content;
+        document.getElementById('modalAction').value = 'approved';
+        document.getElementById('modalReply').value = '';
+        document.getElementById('replyGroup').style.display = 'block';
+        const modal = new bootstrap.Modal(document.getElementById('messageModal'));
+        modal.show();
+
+        document.getElementById('modalSubmitBtn').onclick = async function() {
+            await submitReview(messageId);
+        };
+    }
+
+    // 打开回复模态框
+    function openReplyModal(messageId, content) {
+        document.getElementById('modalTitle').textContent = '回复留言';
+        document.getElementById('modalContent').textContent = content;
+        document.getElementById('modalAction').value = 'approved';
+        document.getElementById('modalReply').value = '';
+        document.getElementById('replyGroup').style.display = 'block';
+        const modal = new bootstrap.Modal(document.getElementById('messageModal'));
+        modal.show();
+
+        document.getElementById('modalSubmitBtn').onclick = async function() {
+            await submitReply(messageId);
+        };
+    }
+
+    // 提交审核
+    async function submitReview(messageId) {
+        const action = document.getElementById('modalAction').value;
+        const reply = document.getElementById('modalReply').value.trim();
+
+        try {
+            const response = await fetch(`/api/admin/log/messages/${messageId}/approve`, {
+                method: 'PUT',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-Requested-With': 'XMLHttpRequest'
+                },
+                body: JSON.stringify({ action, reply_content: reply })
+            });
+            const result = await response.json();
+            if (result.code === 200) {
+                bootstrap.Modal.getInstance(document.getElementById('messageModal')).hide();
+                showSuccess(result.msg);
+                loadMessages(currentPage);
+            } else {
+                showError(result.msg);
+            }
+        } catch (err) {
+            showError('操作失败: ' + err.message);
+        }
+    }
+
+    // 提交回复
+    async function submitReply(messageId) {
+        const reply = document.getElementById('modalReply').value.trim();
+        if (!reply) {
+            showError('请填写回复内容');
+            return;
+        }
+
+        try {
+            const response = await fetch(`/api/admin/log/messages/${messageId}/reply`, {
+                method: 'PUT',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-Requested-With': 'XMLHttpRequest'
+                },
+                body: JSON.stringify({ reply_content: reply })
+            });
+            const result = await response.json();
+            if (result.code === 200) {
+                bootstrap.Modal.getInstance(document.getElementById('messageModal')).hide();
+                showSuccess(result.msg);
+                loadMessages(currentPage);
+            } else {
+                showError(result.msg);
+            }
+        } catch (err) {
+            showError('操作失败: ' + err.message);
+        }
+    }
+
+    // 分页渲染
+    function renderPagination(pagination) {
+        const container = document.getElementById('pagination');
+        const { page, total_pages } = pagination;
+        totalPages = total_pages;
+
+        if (total_pages <= 1) {
+            container.innerHTML = '';
+            return;
+        }
+
+        let html = '';
+        html += `<li class="page-item ${page <= 1 ? 'disabled' : ''}">
+            <a class="page-link" href="#" onclick="loadMessages(${page - 1})">上一页</a>
+        </li>`;
+
+        let start = Math.max(1, page - 2);
+        let end = Math.min(total_pages, page + 2);
+        if (start > 1) {
+            html += `<li class="page-item"><a class="page-link" href="#" onclick="loadMessages(1)">1</a></li>`;
+            if (start > 2) html += `<li class="page-item disabled"><span class="page-link">...</span></li>`;
+        }
+        for (let i = start; i <= end; i++) {
+            html += `<li class="page-item ${i === page ? 'active' : ''}">
+                <a class="page-link" href="#" onclick="loadMessages(${i})">${i}</a>
+            </li>`;
+        }
+        if (end < total_pages) {
+            if (end < total_pages - 1) html += `<li class="page-item disabled"><span class="page-link">...</span></li>`;
+            html += `<li class="page-item"><a class="page-link" href="#" onclick="loadMessages(${total_pages})">${total_pages}</a></li>`;
+        }
+
+        html += `<li class="page-item ${page >= total_pages ? 'disabled' : ''}">
+            <a class="page-link" href="#" onclick="loadMessages(${page + 1})">下一页</a>
+        </li>`;
+
+        container.innerHTML = html;
+    }
+
+    // 重置筛选
+    function resetFilters() {
+        document.getElementById('filterStatus').value = '';
+        document.getElementById('filterKeyword').value = '';
+        document.getElementById('filterUserId').value = '';
+        loadMessages(1);
+    }
+
+    // 工具函数
+    function escapeHtml(text) {
+        if (!text) return '';
+        const div = document.createElement('div');
+        div.textContent = text;
+        return div.innerHTML;
+    }
+
+    function showSuccess(msg) {
+        alert('✅ ' + msg);
+    }
+
+    function showError(msg) {
+        alert('❌ ' + msg);
+    }
+
+    // 页面加载时加载数据
+    document.addEventListener('DOMContentLoaded', function() {
+        loadMessages(1);
+    });
+</script>
+{% endblock %}

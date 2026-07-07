@@ -1,1 +1,288 @@
-{% extends "base.html" %}{% block title %}留言管理 - 后台 - {{ app_name }}{% endblock %}{% block content %}<div class="container" style="margin-top:30px;"><h2>💬 留言管理</h2><p style="color:var(--color-text-light);">⚠️ 此页面待开发（角色7 - 留言与日志查询）</p></div>{% endblock %}
+{% extends "base.html" %}
+
+{% block title %}操作日志查询 - {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid mt-4">
+    <h2>📊 操作日志查询</h2>
+    <p class="text-muted">查看后台所有管理员的操作记录</p>
+
+    <!-- 筛选条件 -->
+    <div class="card mb-4">
+        <div class="card-body">
+            <div class="row">
+                <div class="col-md-3">
+                    <label class="form-label">操作人</label>
+                    <select id="filterUserId" class="form-select">
+                        <option value="">全部</option>
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label">操作类型</label>
+                    <select id="filterAction" class="form-select">
+                        <option value="">全部</option>
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label">目标类型</label>
+                    <select id="filterTargetType" class="form-select">
+                        <option value="">全部</option>
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label">开始日期</label>
+                    <input type="date" id="filterStartDate" class="form-control">
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label">结束日期</label>
+                    <input type="date" id="filterEndDate" class="form-control">
+                </div>
+                <div class="col-md-1 d-flex align-items-end">
+                    <button class="btn btn-primary w-100" onclick="loadLogs()">🔍</button>
+                </div>
+            </div>
+            <div class="row mt-2">
+                <div class="col-12">
+                    <button class="btn btn-outline-secondary btn-sm" onclick="resetFilters()">重置筛选</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 日志列表 -->
+    <div class="card">
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <span>操作日志</span>
+            <span id="totalCount" class="badge bg-secondary">共 0 条</span>
+        </div>
+        <div class="card-body" id="logList">
+            <div class="text-center py-5" id="loadingHint">
+                <div class="spinner-border text-primary" role="status"></div>
+                <p class="mt-2">加载中...</p>
+            </div>
+        </div>
+        <div class="card-footer">
+            <nav>
+                <ul class="pagination justify-content-center mb-0" id="pagination"></ul>
+            </nav>
+        </div>
+    </div>
+</div>
+
+<script>
+    let currentPage = 1;
+    let pageSize = 15;
+    let totalPages = 1;
+
+    // 加载筛选选项
+    async function loadFilterOptions() {
+        try {
+            const response = await fetch('/api/admin/log/logs/filter-options', {
+                headers: { 'X-Requested-With': 'XMLHttpRequest' }
+            });
+            const result = await response.json();
+            if (result.code === 200) {
+                const data = result.data;
+
+                // 填充用户下拉框
+                const userSelect = document.getElementById('filterUserId');
+                data.users.forEach(user => {
+                    const option = document.createElement('option');
+                    option.value = user.id;
+                    option.textContent = user.username;
+                    userSelect.appendChild(option);
+                });
+
+                // 填充操作类型下拉框
+                const actionSelect = document.getElementById('filterAction');
+                data.actions.forEach(action => {
+                    const option = document.createElement('option');
+                    option.value = action;
+                    option.textContent = action;
+                    actionSelect.appendChild(option);
+                });
+
+                // 填充目标类型下拉框
+                const targetSelect = document.getElementById('filterTargetType');
+                data.target_types.forEach(type => {
+                    const option = document.createElement('option');
+                    option.value = type;
+                    option.textContent = type;
+                    targetSelect.appendChild(option);
+                });
+            }
+        } catch (err) {
+            console.error('加载筛选选项失败:', err);
+        }
+    }
+
+    // 加载日志列表
+    async function loadLogs(page = 1) {
+        currentPage = page;
+        const userId = document.getElementById('filterUserId').value;
+        const action = document.getElementById('filterAction').value;
+        const targetType = document.getElementById('filterTargetType').value;
+        const startDate = document.getElementById('filterStartDate').value;
+        const endDate = document.getElementById('filterEndDate').value;
+
+        const params = new URLSearchParams();
+        params.append('page', page);
+        params.append('page_size', pageSize);
+        if (userId) params.append('user_id', userId);
+        if (action) params.append('action', action);
+        if (targetType) params.append('target_type', targetType);
+        if (startDate) params.append('start_date', startDate);
+        if (endDate) params.append('end_date', endDate);
+
+        try {
+            const response = await fetch(`/api/admin/log/logs?${params}`, {
+                headers: { 'X-Requested-With': 'XMLHttpRequest' }
+            });
+            const result = await response.json();
+
+            if (result.code === 200) {
+                renderLogs(result.data.list);
+                renderPagination(result.data.pagination);
+                document.getElementById('totalCount').textContent = `共 ${result.data.pagination.total} 条`;
+            } else {
+                showError(result.msg);
+            }
+        } catch (err) {
+            showError('加载失败: ' + err.message);
+        }
+    }
+
+    // 渲染日志列表
+    function renderLogs(logs) {
+        const container = document.getElementById('logList');
+        if (!logs || logs.length === 0) {
+            container.innerHTML = `
+                <div class="text-center py-5 text-muted">
+                    <i class="bi bi-inbox fs-1"></i>
+                    <p class="mt-2">暂无操作日志</p>
+                </div>
+            `;
+            return;
+        }
+
+        let html = `
+            <div class="table-responsive">
+                <table class="table table-hover table-sm">
+                    <thead>
+                        <tr>
+                            <th>#</th>
+                            <th>操作人</th>
+                            <th>操作类型</th>
+                            <th>目标类型</th>
+                            <th>详情</th>
+                            <th>IP地址</th>
+                            <th>操作时间</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+        `;
+
+        logs.forEach((log, index) => {
+            const createdAt = new Date(log.created_at).toLocaleString('zh-CN');
+            const actionColor = {
+                '发布内容': 'primary',
+                '编辑内容': 'info',
+                '下架内容': 'warning',
+                '删除内容': 'danger',
+                '审核留言': 'success',
+                '回复留言': 'success',
+                '冻结用户': 'danger',
+                '解冻用户': 'success',
+                '重置密码': 'warning',
+                '分配角色': 'info'
+            }[log.action] || 'secondary';
+
+            html += `
+                <tr>
+                    <td>${log.id}</td>
+                    <td><strong>${log.username || '未知用户'}</strong> (ID:${log.user_id})</td>
+                    <td><span class="badge bg-${actionColor}">${log.action}</span></td>
+                    <td>${log.target_type || '-'}</td>
+                    <td>${escapeHtml(log.detail || '')}</td>
+                    <td>${log.ip_address || '-'}</td>
+                    <td class="text-muted small">${createdAt}</td>
+                </tr>
+            `;
+        });
+
+        html += `
+                    </tbody>
+                </table>
+            </div>
+        `;
+        container.innerHTML = html;
+    }
+
+    // 分页渲染
+    function renderPagination(pagination) {
+        const container = document.getElementById('pagination');
+        const { page, total_pages } = pagination;
+        totalPages = total_pages;
+
+        if (total_pages <= 1) {
+            container.innerHTML = '';
+            return;
+        }
+
+        let html = '';
+        html += `<li class="page-item ${page <= 1 ? 'disabled' : ''}">
+            <a class="page-link" href="#" onclick="loadLogs(${page - 1})">上一页</a>
+        </li>`;
+
+        let start = Math.max(1, page - 2);
+        let end = Math.min(total_pages, page + 2);
+        if (start > 1) {
+            html += `<li class="page-item"><a class="page-link" href="#" onclick="loadLogs(1)">1</a></li>`;
+            if (start > 2) html += `<li class="page-item disabled"><span class="page-link">...</span></li>`;
+        }
+        for (let i = start; i <= end; i++) {
+            html += `<li class="page-item ${i === page ? 'active' : ''}">
+                <a class="page-link" href="#" onclick="loadLogs(${i})">${i}</a>
+            </li>`;
+        }
+        if (end < total_pages) {
+            if (end < total_pages - 1) html += `<li class="page-item disabled"><span class="page-link">...</span></li>`;
+            html += `<li class="page-item"><a class="page-link" href="#" onclick="loadLogs(${total_pages})">${total_pages}</a></li>`;
+        }
+
+        html += `<li class="page-item ${page >= total_pages ? 'disabled' : ''}">
+            <a class="page-link" href="#" onclick="loadLogs(${page + 1})">下一页</a>
+        </li>`;
+
+        container.innerHTML = html;
+    }
+
+    // 重置筛选
+    function resetFilters() {
+        document.getElementById('filterUserId').value = '';
+        document.getElementById('filterAction').value = '';
+        document.getElementById('filterTargetType').value = '';
+        document.getElementById('filterStartDate').value = '';
+        document.getElementById('filterEndDate').value = '';
+        loadLogs(1);
+    }
+
+    // 工具函数
+    function escapeHtml(text) {
+        if (!text) return '';
+        const div = document.createElement('div');
+        div.textContent = text;
+        return div.innerHTML;
+    }
+
+    function showError(msg) {
+        alert('❌ ' + msg);
+    }
+
+    // 页面加载时加载数据
+    document.addEventListener('DOMContentLoaded', function() {
+        loadFilterOptions();
+        loadLogs(1);
+    });
+</script>
+{% endblock %}
