@@ -619,13 +619,34 @@ GRANT EXECUTE ON PROCEDURE sports_fitness_db.sp_user_checkin_stats   TO 'fitness
 FLUSH PRIVILEGES;
 
 
+-- ---------------------------------------------------------------
+-- 11. plans 健身计划表
+-- ---------------------------------------------------------------
+DROP TABLE IF EXISTS plans;
+CREATE TABLE plans (
+    id              INT AUTO_INCREMENT PRIMARY KEY          COMMENT '计划ID',
+    user_id         INT NOT NULL                            COMMENT '用户ID',
+    plan_name       VARCHAR(100) NOT NULL                   COMMENT '计划名称',
+    exercise_type   VARCHAR(50)  DEFAULT NULL               COMMENT '运动类型',
+    target_days     VARCHAR(50)  DEFAULT NULL               COMMENT '目标天数',
+    duration        INT DEFAULT NULL                        COMMENT '单次时长(分钟)',
+    note            TEXT DEFAULT NULL                       COMMENT '备注',
+    created_at      DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    updated_at      DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+    INDEX idx_plans_user (user_id),
+    CONSTRAINT fk_plans_user
+        FOREIGN KEY (user_id) REFERENCES users(id)
+        ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='健身计划表';
+
+
 -- =============================================================================
 -- 执行完毕
 -- =============================================================================
 SELECT '================================================' AS '';
 SELECT '  体育健身指导平台 - 数据库初始化完成！' AS message;
 SELECT '  数据库：sports_fitness_db' AS '';
-SELECT '  表数量：10 张' AS '';
+SELECT '  表数量：11 张' AS '';
 SELECT '  视图数量：2 个（v_user_profile, v_content_stats）' AS '';
 SELECT '  存储过程：1 个（sp_user_checkin_stats）' AS '';
 SELECT '  触发器数量：4 个（收藏+/-，点赞+/-）' AS '';
