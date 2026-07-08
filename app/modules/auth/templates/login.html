@@ -89,7 +89,7 @@
                 {% endfor %}
             {% endif %}
         {% endwith %}
-        <form method="post" action="{{ url_for('auth.login') }}">
+        <form method="post" action="/api/auth/login">
             <div class="item">
                 <label>用户名</label>
                 <input type="text" name="username" required placeholder="请输入用户名">
@@ -101,7 +101,7 @@
             <button class="btn" type="submit">登录</button>
         </form>
         <div class="tip">
-            没有账号？<a href="{{ url_for('auth.register') }}">立即注册</a>
+            没有账号？<a href="/api/auth/register">立即注册</a>
         </div>
     </div>
 </body>

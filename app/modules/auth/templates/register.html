@@ -85,7 +85,7 @@
                 {% endfor %}
             {% endif %}
         {% endwith %}
-        <form method="post" action="{{ url_for('auth.register') }}">
+        <form method="post" action="/api/auth/register">
             <div class="item">
                 <label>用户名</label>
                 <input type="text" name="username" required placeholder="4-16位字母数字">
@@ -105,7 +105,7 @@
             <button class="btn" type="submit">完成注册</button>
         </form>
         <div class="tip">
-            已有账号？<a href="{{ url_for('auth.login') }}">返回登录</a>
+            已有账号？<a href="/api/auth/login">返回登录</a>
         </div>
     </div>
 </body>
