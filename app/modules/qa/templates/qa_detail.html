@@ -1,5 +1,336 @@
+<!doctype html>
 {% extends "base.html" %}
-{% block title %}问题详情 - {{ app_name }}{% endblock %}
+
+{% block title %}问答详情 | {{ app_name }}{% endblock %}
+
+{% block extra_css %}
+<style>
+    .detail-container {
+        max-width: 900px;
+        margin: 0 auto;
+        padding: 20px 15px;
+        font-family: 'Segoe UI', Roboto, sans-serif;
+    }
+    .back-link {
+        display: inline-block;
+        margin-bottom: 20px;
+        color: #495057;
+        text-decoration: none;
+        font-weight: 500;
+        transition: color 0.15s;
+    }
+    .back-link:hover {
+        color: #2c3e50;
+        text-decoration: underline;
+    }
+    .question-detail-card {
+        background: #fff;
+        border: 1px solid #e9ecef;
+        border-radius: 10px;
+        padding: 24px 28px;
+        margin-bottom: 25px;
+        box-shadow: 0 2px 6px rgba(0,0,0,0.03);
+    }
+    .question-detail-card h3 {
+        font-weight: 600;
+        color: #1a2634;
+        margin-top: 0;
+        margin-bottom: 8px;
+    }
+    .question-detail-card .meta {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px 20px;
+        font-size: 0.9rem;
+        color: #6c757d;
+        margin-bottom: 15px;
+    }
+    .question-detail-card .content {
+        font-size: 1rem;
+        line-height: 1.7;
+        color: #212529;
+        margin-bottom: 10px;
+    }
+    .question-detail-card .footer-meta {
+        border-top: 1px solid #f1f3f5;
+        padding-top: 12px;
+        font-size: 0.85rem;
+        color: #868e96;
+        display: flex;
+        justify-content: space-between;
+    }
+    .reply-section {
+        background: #fff;
+        border: 1px solid #e9ecef;
+        border-radius: 10px;
+        padding: 20px 24px;
+        margin-bottom: 25px;
+        box-shadow: 0 2px 6px rgba(0,0,0,0.03);
+    }
+    .reply-section h5 {
+        font-weight: 600;
+        color: #2c3e50;
+        margin-top: 0;
+        margin-bottom: 12px;
+    }
+    .reply-section textarea {
+        border: 1px solid #ced4da;
+        border-radius: 6px;
+        padding: 10px 12px;
+        width: 100%;
+        font-family: inherit;
+        font-size: 0.95rem;
+        transition: border-color 0.15s;
+        resize: vertical;
+    }
+    .reply-section textarea:focus {
+        border-color: #4a6fa5;
+        outline: 0;
+        box-shadow: 0 0 0 0.2rem rgba(74, 111, 165, 0.25);
+    }
+    .reply-section .btn-submit {
+        background: #2c3e50;
+        border: none;
+        color: #fff;
+        padding: 8px 24px;
+        border-radius: 6px;
+        font-weight: 500;
+        margin-top: 10px;
+        transition: background 0.15s;
+        cursor: pointer;
+    }
+    .reply-section .btn-submit:hover {
+        background: #1a2634;
+    }
+    .answer-list {
+        margin-top: 10px;
+    }
+    .answer-item {
+        background: #fff;
+        border: 1px solid #e9ecef;
+        border-radius: 10px;
+        padding: 18px 22px;
+        margin-bottom: 14px;
+        box-shadow: 0 2px 6px rgba(0,0,0,0.02);
+        transition: box-shadow 0.15s;
+        position: relative;
+    }
+    .answer-item:hover {
+        box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+    }
+    .answer-item.best {
+        border-left: 4px solid #28a745;
+        background: #f8fdf8;
+    }
+    .answer-item .answer-meta {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font-size: 0.85rem;
+        color: #6c757d;
+        margin-top: 8px;
+        border-top: 1px solid #f1f3f5;
+        padding-top: 10px;
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+    .badge-best {
+        background: #28a745;
+        color: #fff;
+        padding: 3px 10px;
+        border-radius: 20px;
+        font-size: 0.75rem;
+        font-weight: 500;
+        display: inline-block;
+        margin-bottom: 6px;
+    }
+    .answer-content {
+        font-size: 0.95rem;
+        line-height: 1.6;
+        color: #212529;
+        white-space: pre-wrap;
+        word-break: break-word;
+    }
+    .btn-best {
+        border: none;
+        padding: 4px 12px;
+        border-radius: 4px;
+        font-size: 0.8rem;
+        cursor: pointer;
+        transition: background 0.15s;
+        font-weight: 500;
+    }
+    .btn-best.set {
+        background: #28a745;
+        color: #fff;
+    }
+    .btn-best.set:hover {
+        background: #218838;
+    }
+    .btn-best.cancel {
+        background: #e9ecef;
+        color: #495057;
+    }
+    .btn-best.cancel:hover {
+        background: #ced4da;
+    }
+    .answer-actions {
+        display: flex;
+        gap: 6px;
+        align-items: center;
+    }
+    @media (max-width: 576px) {
+        .answer-meta {
+            flex-direction: column;
+            align-items: stretch;
+        }
+        .answer-actions {
+            margin-top: 6px;
+        }
+    }
+</style>
+{% endblock %}
+
 {% block content %}
-<div class="container" style="margin-top:30px;"><h2>📋 问题详情</h2><p style="color:var(--color-text-light);">⚠️ 此页面待开发（角色4）</p></div>
+<div class="detail-container">
+    <a href="/api/qa/page/list" class="back-link">← 返回问答广场</a>
+
+    <div id="questionBox" class="question-detail-card"></div>
+
+    <div class="reply-section">
+        <h5>💬 撰写回复</h5>
+        <textarea id="replyInput" rows="4" placeholder="输入回复内容"></textarea>
+        <button id="submitReplyBtn" class="btn-submit">提交回复</button>
+    </div>
+
+    <h4 style="font-weight: 600; color: #2c3e50; margin-bottom: 16px;">全部回复</h4>
+    <div id="answerBox" class="answer-list"></div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// ===== 从模板获取数据 =====
+const questionId = Number("{{ question_id }}");
+const currentUserRole = {{ session.get('user_role', None) | tojson }};
+const currentUserId = {{ session.get('user_id', None) | tojson }};
+
+const questionBox = document.getElementById("questionBox");
+const answerBox = document.getElementById("answerBox");
+const submitReplyBtn = document.getElementById("submitReplyBtn");
+const replyInput = document.getElementById("replyInput");
+
+// ===== 加载详情数据 =====
+async function loadDetailData() {
+    try {
+        const res = await FitnessApp.api.get(`/api/qa/detail/${questionId}`);
+        renderQuestion(res.data.question);
+        renderAnswers(res.data.answers);
+    } catch (err) {
+        FitnessApp.Toast.show("详情加载失败", "error");
+        console.error(err);
+    }
+}
+
+// ===== 渲染问题主体 =====
+function renderQuestion(q) {
+    questionBox.innerHTML = `
+        <h3>${q.title}</h3>
+        <div class="meta">
+            <span>🏷️ ${q.category_name || '未分类'}</span>
+            <span>👤 ${q.username}</span>
+            <span>📅 ${FitnessApp.timeAgo(q.created_at)}</span>
+            <span>👁️ ${q.view_count} 次浏览</span>
+        </div>
+        <div class="content">${q.content}</div>
+        <div class="footer-meta">
+            <span></span>
+            <span>提问于 ${new Date(q.created_at).toLocaleString()}</span>
+        </div>
+    `;
+}
+
+// ===== 渲染回复列表 =====
+function renderAnswers(answerArr) {
+    answerBox.innerHTML = "";
+    if (!answerArr || answerArr.length === 0) {
+        answerBox.innerHTML = '<div class="alert alert-info">暂无回复</div>';
+        return;
+    }
+
+    // 判断是否可操作最佳答案（管理员/教练）
+    const canManageBest = currentUserRole === 'admin' || currentUserRole === 'coach';
+
+    answerArr.forEach(ans => {
+        const isBest = ans.is_best === 1;
+        const bestBadge = isBest ? `<div class="badge-best">⭐ 最佳答案</div>` : "";
+        const bestClass = isBest ? "best" : "";
+
+        // 生成最佳答案按钮
+        let bestBtnHtml = '';
+        if (canManageBest) {
+            if (isBest) {
+                bestBtnHtml = `<button class="btn-best cancel" data-id="${ans.id}" data-action="cancel">取消最佳</button>`;
+            } else {
+                bestBtnHtml = `<button class="btn-best set" data-id="${ans.id}" data-action="set">设为最佳</button>`;
+            }
+        }
+
+        const html = `
+        <div class="answer-item ${bestClass}">
+            ${bestBadge}
+            <div class="answer-content">${ans.content}</div>
+            <div class="answer-meta">
+                <span>👤 ${ans.username || '匿名'}</span>
+                <span>${FitnessApp.timeAgo(ans.created_at)}</span>
+                ${bestBtnHtml ? `<div class="answer-actions">${bestBtnHtml}</div>` : ''}
+            </div>
+        </div>
+        `;
+        answerBox.innerHTML += html;
+    });
+
+    // ===== 绑定最佳答案按钮事件 =====
+    document.querySelectorAll('.btn-best').forEach(btn => {
+        btn.onclick = async function() {
+            const ansId = this.dataset.id;
+            const action = this.dataset.action; // 'set' 或 'cancel'
+            try {
+                // 后端接口为 PUT /api/qa/answer/<id>/best，会自动切换状态
+                await FitnessApp.api.put(`/api/qa/answer/${ansId}/best`);
+                FitnessApp.Toast.show(action === 'set' ? '已设为最佳答案' : '已取消最佳答案', 'success');
+                // 重新加载详情刷新列表
+                loadDetailData();
+            } catch (err) {
+                FitnessApp.Toast.show(err.msg || '操作失败', 'error');
+            }
+        };
+    });
+}
+
+// ===== 提交回复 =====
+submitReplyBtn.onclick = async function() {
+    const content = replyInput.value.trim();
+    if (!content) {
+        FitnessApp.Toast.show("回复内容不能为空", "warning");
+        return;
+    }
+    if (!currentUserId) {
+        FitnessApp.Toast.show("请先登录", "warning");
+        setTimeout(() => { window.location.href = '/api/auth/login'; }, 1500);
+        return;
+    }
+    try {
+        await FitnessApp.api.post(`/api/qa/${questionId}/answer`, { content });
+        FitnessApp.Toast.show("回复成功", "success");
+        replyInput.value = "";
+        loadDetailData();
+    } catch (err) {
+        FitnessApp.Toast.show(err.msg || "回复失败", "error");
+    }
+};
+
+// ===== 页面加载时获取数据 =====
+window.onload = loadDetailData;
+</script>
 {% endblock %}
