@@ -1,5 +1,177 @@
 {% extends "base.html" %}
-{% block title %}内容管理 - 后台 - {{ app_name }}{% endblock %}
+{% block title %}内容管理 - 后台{% endblock %}
+
 {% block content %}
-<div class="container" style="margin-top:30px;"><h2>📝 内容管理</h2><p style="color:var(--color-text-light);">⚠️ 此页面待开发（角色5）</p></div>
+<div class="container mt-4">
+    <h2>教学内容管理</h2>
+
+    <!-- 内容发布表单 -->
+    <div class="card p-3 mb-4">
+        <h5>发布新内容</h5>
+        <form id="contentForm">
+            <div class="form-group">
+                <label>内容标题</label>
+                <input type="text" id="title" class="form-control" required>
+            </div>
+            <div class="form-group">
+                <label>所属分类ID</label>
+                <input type="number" id="cid" class="form-control" required>
+            </div>
+            <div class="form-group">
+                <label>内容详情</label>
+                <textarea id="content" class="form-control" rows="3" required></textarea>
+            </div>
+            <div class="form-group">
+                <label>封面图片</label>
+                <input type="file" id="cover" class="form-control-file" accept="image/*">
+            </div>
+            <button type="button" onclick="addContent()" class="btn btn-primary">发布内容</button>
+        </form>
+    </div>
+
+    <!-- 编辑内容弹窗 -->
+    <div class="modal fade" id="editModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">编辑内容</h5>
+                    <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                        <span aria-hidden="true">&times;</span>
+                    </button>
+                </div>
+                <div class="modal-body">
+                    <input type="hidden" id="editId">
+                    <div class="form-group">
+                        <label>内容标题</label>
+                        <input type="text" id="editTitle" class="form-control" required>
+                    </div>
+                    <div class="form-group">
+                        <label>所属分类ID</label>
+                        <input type="number" id="editCid" class="form-control" required>
+                    </div>
+                    <div class="form-group">
+                        <label>内容详情</label>
+                        <textarea id="editContent" class="form-control" rows="3"></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label>状态</label>
+                        <select id="editStatus" class="form-control">
+                            <option value="1">正常</option>
+                            <option value="0">下架</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-dismiss="modal">取消</button>
+                    <button type="button" class="btn btn-primary" onclick="saveEdit()">保存修改</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 内容列表 -->
+    <table class="table table-bordered table-striped">
+        <thead class="thead-dark">
+            <tr>
+                <th>ID</th>
+                <th>标题</th>
+                <th>所属分类</th>
+                <th>状态</th>
+                <th>创建时间</th>
+                <th>操作</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for item in contents %}
+            <tr>
+                <td>{{ item.id }}</td>
+                <td>{{ item.title }}</td>
+                <td>{{ item.category_name }}</td>
+                <td>{{ "正常" if item.status==1 else "下架" }}</td>
+                <td>{{ item.created_at }}</td>
+                <td>
+                    <button class="btn btn-sm btn-warning" 
+                            onclick="openEdit({{ item.id }}, '{{ item.title }}', {{ item.category_id }}, '{{ item.content }}', {{ item.status }})">
+                        编辑
+                    </button>
+                    {% if item.status == 1 %}
+                    <button class="btn btn-sm btn-danger" onclick="changeStatus({{ item.id }}, 0)">下架</button>
+                    {% else %}
+                    <button class="btn btn-sm btn-success" onclick="changeStatus({{ item.id }}, 1)">恢复</button>
+                    {% endif %}
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<script>
+// 发布新内容
+function addContent(){
+    let form = new FormData();
+    form.append("title", document.getElementById("title").value);
+    form.append("category_id", document.getElementById("cid").value);
+    form.append("content", document.getElementById("content").value);
+    let coverFile = document.getElementById("cover").files[0];
+    if(coverFile) form.append("cover", coverFile);
+
+    fetch("/api/admin/content/contents",{
+        method:"POST",
+        body:form
+    }).then(res=>res.json()).then(data=>{
+        alert(data.msg);
+        window.location.reload();
+    })
+}
+
+// 打开编辑弹窗
+function openEdit(id, title, cid, content, status){
+    document.getElementById("editId").value = id;
+    document.getElementById("editTitle").value = title;
+    document.getElementById("editCid").value = cid;
+    document.getElementById("editContent").value = content;
+    document.getElementById("editStatus").value = status;
+    $('#editModal').modal('show');
+}
+
+// 保存编辑
+function saveEdit(){
+    let id = document.getElementById("editId").value;
+    let form = new FormData();
+    form.append("title", document.getElementById("editTitle").value);
+    form.append("category_id", document.getElementById("editCid").value);
+    form.append("content", document.getElementById("editContent").value);
+    form.append("status", document.getElementById("editStatus").value);
+
+    fetch(`/api/admin/content/contents/${id}`,{
+        method:"PUT",
+        body:form
+    }).then(res=>res.json()).then(data=>{
+        alert(data.msg);
+        window.location.reload();
+    })
+}
+
+// 切换上下架状态
+function changeStatus(id, status){
+    let tip = status === 0 ? "确定要下架该内容吗？" : "确定要恢复该内容吗？";
+    if(confirm(tip)){
+        let form = new FormData();
+        // 仅传必要字段，沿用原有数据
+        form.append("title", "");
+        form.append("category_id", 0);
+        form.append("content", "");
+        form.append("status", status);
+
+        fetch(`/api/admin/content/contents/${id}`,{
+            method:"PUT",
+            body:form
+        }).then(res=>res.json()).then(data=>{
+            alert(data.msg);
+            window.location.reload();
+        })
+    }
+}
+</script>
 {% endblock %}
