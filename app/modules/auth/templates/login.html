@@ -1,13 +1,108 @@
-{% extends "base.html" %}
-{% block title %}登录 - {{ app_name }}{% endblock %}
-{% block content %}
-<div class="container" style="max-width:400px; margin-top:80px;">
-    <div class="card">
-        <h2 style="text-align:center; margin-bottom:20px;">🔐 用户登录</h2>
-        <!-- TODO: 角色2 - 实现登录表单 -->
-        <p style="text-align:center; color:var(--color-text-light);">
-            ⚠️ 此页面待开发（角色2 - 个人中心模块）
-        </p>
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>用户登录</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            background: #f5f7fa;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            font-family: "Microsoft Yahei", sans-serif;
+        }
+        .login-box {
+            width: 380px;
+            background: #fff;
+            padding: 35px;
+            border-radius: 10px;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.1);
+        }
+        h2 {
+            text-align: center;
+            margin-bottom: 28px;
+            color: #333;
+        }
+        .item {
+            margin-bottom: 20px;
+        }
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: #555;
+        }
+        input {
+            width: 100%;
+            height: 42px;
+            padding: 0 12px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-size: 15px;
+        }
+        .btn {
+            width: 100%;
+            height: 44px;
+            background: #409eff;
+            color: #fff;
+            border: none;
+            border-radius: 6px;
+            font-size: 16px;
+            cursor: pointer;
+        }
+        .tip {
+            text-align: center;
+            margin-top: 18px;
+        }
+        .tip a {
+            color: #409eff;
+            text-decoration: none;
+        }
+        .msg {
+            padding: 10px;
+            margin-bottom: 15px;
+            border-radius: 6px;
+            text-align: center;
+        }
+        .error {
+            background: #fef0f0;
+            color: #f56c6c;
+        }
+        .success {
+            background: #f0f9ff;
+            color: #409eff;
+        }
+    </style>
+</head>
+<body>
+    <div class="login-box">
+        <h2>账号登录</h2>
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for cat, msg in messages %}
+                    <div class="msg {{cat}}">{{msg}}</div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+        <form method="post" action="/api/auth/login">
+            <div class="item">
+                <label>用户名</label>
+                <input type="text" name="username" required placeholder="请输入用户名">
+            </div>
+            <div class="item">
+                <label>密码</label>
+                <input type="password" name="password" required placeholder="请输入密码">
+            </div>
+            <button class="btn" type="submit">登录</button>
+        </form>
+        <div class="tip">
+            没有账号？<a href="/api/auth/register">立即注册</a>
+        </div>
     </div>
-</div>
-{% endblock %}
+</body>
+</html>
