@@ -1,0 +1,74 @@
+{% extends "admin/base.html" %}
+{% block title %}数据仪表盘{% endblock %}
+{% block nav_dash %}active{% endblock %}
+{% block page_name %}数据总览仪表盘{% endblock %}
+
+{% block content %}
+<div style="display:grid;grid-template-columns: repeat(4,1fr);gap:20px;margin-bottom:24px">
+<div class="card">
+<h3>总用户数量</h3>
+<p style="font-size:32px;margin-top:12px;color:var(--main)">{{ stat.total_user }}</p>
+</div>
+<div class="card">
+<h3>普通用户</h3>
+<p style="font-size:32px;margin-top:12px;color:var(--aux)">{{ stat.normal_user }}</p>
+</div>
+<div class="card">
+<h3>教练账号</h3>
+<p style="font-size:32px;margin-top:12px;color:#10b981">{{ stat.coach_cnt }}</p>
+</div>
+<div class="card">
+<h3>冻结账号</h3>
+<p style="font-size:32px;margin-top:12px;color:#ef4444">{{ stat.freeze_cnt }}</p>
+</div>
+</div>
+
+<div style="display:grid;grid-template-columns: 1fr 1fr;gap:20px">
+<div class="card" style="height:420px">
+<div id="chartUser" style="width:100%;height:380px"></div>
+</div>
+<div class="card" style="height:420px">
+<div id="chartMsg" style="width:100%;height:380px"></div>
+</div>
+</div>
+
+<div class="card" style="margin-top:20px">
+<h3>问答板块统计</h3>
+<p>问答总数：{{ stat.qa_total }} &nbsp;&nbsp; 已下架删除：{{ stat.qa_del }}</p>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+<script>
+let admin_cnt = {{ stat.admin_cnt }};
+let coach_cnt = {{ stat.coach_cnt }};
+let normal_user = {{ stat.normal_user }};
+
+let msg_pending = {{ stat.msg_pending }};
+let msg_approved = {{ stat.msg_approved }};
+let msg_reject = {{ stat.msg_reject }};
+
+window.onload = function(){
+    const chart1 = echarts.init(document.getElementById('chartUser'));
+    chart1.setOption({
+        title:{text:'用户角色分布'},
+        series:[{
+            type:'pie',
+            radius:'65%',
+            data:[
+                {name:'管理员',value:admin_cnt},
+                {name:'教练',value:coach_cnt},
+                {name:'普通用户',value:normal_user}
+            ]
+        }]
+    })
+
+    const chart2 = echarts.init(document.getElementById('chartMsg'));
+    chart2.setOption({
+        title:{text:'留言审核状态统计'},
+        xAxis:{type:'category',data:['待审核','已通过','已驳回']},
+        yAxis:{type:'value'},
+        series:[{type:'bar',data:[msg_pending,msg_approved,msg_reject]}]
+    })
+}
+</script>
+{% endblock %}

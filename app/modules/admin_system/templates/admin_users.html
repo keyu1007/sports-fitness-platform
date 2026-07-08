@@ -1,5 +1,109 @@
-{% extends "base.html" %}
-{% block title %}用户管理 - 后台 - {{ app_name }}{% endblock %}
-{% block content %}
-<div class="container" style="margin-top:30px;"><h2>👥 用户管理</h2><p style="color:var(--color-text-light);">⚠️ 此页面待开发（角色6 - 系统监管）</p></div>
-{% endblock %}
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>管理员-用户管理</title>
+    <style>
+        table{border-collapse:collapse;width:95%;margin:20px auto;}
+        th,td{border:1px solid #ccc;padding:8px 12px;}
+        th{background:#f5f7fa;}
+        .operate{display:flex;gap:6px;}
+        button{cursor:pointer;padding:4px 8px;}
+        .search-box{width:95%;margin:20px auto;}
+    </style>
+</head>
+<body>
+    <div class="search-box">
+        <input type="text" id="username" placeholder="用户名搜索">
+        <select id="role">
+            <option value="">全部角色</option>
+            <option value="admin">管理员</option>
+            <option value="coach">教练</option>
+            <option value="user">普通用户</option>
+        </select>
+        <select id="status">
+            <option value="">全部状态</option>
+            <option value="active">正常</option>
+            <option value="frozen">冻结</option>
+        </select>
+        <button onclick="loadData()">查询</button>
+    </div>
+    <table id="userTable">
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>用户名</th>
+                <th>姓名</th>
+                <th>角色</th>
+                <th>状态</th>
+                <th>邮箱</th>
+                <th>操作</th>
+            </tr>
+        </thead>
+        <tbody></tbody>
+    </table>
+    <div id="pageInfo" style="width:95%;margin:0 auto 20px;"></div>
+
+<script>
+let page=1,pageSize=10;
+function loadData(){
+    let un=document.getElementById('username').value;
+    let r=document.getElementById('role').value;
+    let s=document.getElementById('status').value;
+    fetch(`/api/admin/system/users?page=${page}&page_size=${pageSize}&username=${un}&role=${r}&status=${s}`)
+    .then(res=>res.json()).then(ret=>{
+        const tbody=document.querySelector('#userTable tbody');
+        tbody.innerHTML='';
+        ret.data.items.forEach(item=>{
+            let tr=document.createElement('tr');
+            tr.innerHTML=`
+                <td>${item.id}</td>
+                <td>${item.username}</td>
+                <td>${item.real_name}</td>
+                <td>${item.role}</td>
+                <td>${item.status==='frozen'?'已冻结':'正常'}</td>
+                <td>${item.email}</td>
+                <td class="operate">
+                    ${item.status==='frozen'?`<button onclick="unfreeze(${item.id})">解冻</button>`:`<button onclick="freeze(${item.id})">冻结</button>`}
+                    <button onclick="resetPwd(${item.id})">重置密码</button>
+                    <select onchange="setRole(${item.id},this.value)">
+                        <option value="">修改角色</option>
+                        <option value="user">普通用户</option>
+                        <option value="coach">教练</option>
+                        <option value="admin">管理员</option>
+                    </select>
+                </td>
+            `;
+            tbody.appendChild(tr);
+        })
+        document.getElementById('pageInfo').innerHTML=`
+            第${ret.data.page}/${ret.data.total_pages}页 共${ret.data.total}条
+            <button ${!ret.data.has_prev?'disabled':''} onclick="page--;loadData()">上一页</button>
+            <button ${!ret.data.has_next?'disabled':''} onclick="page++;loadData()">下一页</button>
+        `
+    })
+}
+function freeze(uid){
+    fetch(`/api/admin/system/users/${uid}/freeze`,{method:'PUT'})
+    .then(r=>r.json()).then(d=>{alert(d.msg);loadData()})
+}
+function unfreeze(uid){
+    fetch(`/api/admin/system/users/${uid}/unfreeze`,{method:'PUT'})
+    .then(r=>r.json()).then(d=>{alert(d.msg);loadData()})
+}
+function resetPwd(uid){
+    fetch(`/api/admin/system/users/${uid}/password`,{method:'PUT'})
+    .then(r=>r.json()).then(d=>{alert(d.msg)})
+}
+function setRole(uid,role){
+    if(!role)return;
+    fetch(`/api/admin/system/users/${uid}/role`,{
+        method:'PUT',
+        headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({role})
+    }).then(r=>r.json()).then(d=>{alert(d.msg);loadData()})
+}
+window.onload=loadData;
+</script>
+</body>
+</html>

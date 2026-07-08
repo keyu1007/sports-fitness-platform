@@ -1,1 +1,73 @@
-{% extends "base.html" %}{% block title %}问答审核 - 后台 - {{ app_name }}{% endblock %}{% block content %}<div class="container" style="margin-top:30px;"><h2>📋 问答审核</h2><p style="color:var(--color-text-light);">⚠️ 此页面待开发（角色6）</p></div>{% endblock %}
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>问答审核管理</title>
+    <style>
+        table{border-collapse:collapse;width:95%;margin:20px auto;}
+        th,td{border:1px solid #ccc;padding:8px 12px;}
+        th{background:#f5f7fa;}
+        button{padding:4px 8px;cursor:pointer;margin:2px;}
+    </style>
+</head>
+<body>
+<table id="qTable">
+    <thead>
+        <tr>
+            <th>ID</th>
+            <th>标题</th>
+            <th>是否置顶</th>
+            <th>状态</th>
+            <th>操作</th>
+        </tr>
+    </thead>
+    <tbody></tbody>
+</table>
+<div id="pageBox" style="width:95%;margin:0 auto;"></div>
+<script>
+let p=1,ps=10;
+function render(){
+    fetch(`/api/qa/list?page=${p}&page_size=${ps}`)
+    .then(res=>res.json()).then(d=>{
+        const tb=document.querySelector('#qTable tbody');
+        tb.innerHTML='';
+        d.data.items.forEach(i=>{
+            let tr=document.createElement('tr');
+            tr.innerHTML=`
+                <td>${i.id}</td>
+                <td>${i.title}</td>
+                <td>${i.is_top?'是':'否'}</td>
+                <td>${i.status}</td>
+                <td>
+                    ${i.is_top?
+                    `<button onclick="untop(${i.id})">取消置顶</button>`:
+                    `<button onclick="topIt(${i.id})">置顶</button>`}
+                    <button onclick="del(${i.id})">删除违规</button>
+                </td>
+            `;
+            tb.appendChild(tr);
+        })
+        document.getElementById('pageBox').innerHTML=`
+            页码${p}/${d.data.total_pages}
+            <button ${!d.data.has_prev?'disabled':''} onclick="p--;render()">上一页</button>
+            <button ${!d.data.has_next?'disabled':''} onclick="p++;render()">下一页</button>
+        `
+    })
+}
+function topIt(qid){
+    fetch(`/api/admin/system/questions/${qid}/top`,{method:'PUT'})
+    .then(r=>r.json()).then(d=>{alert(d.msg);render()})
+}
+function untop(qid){
+    fetch(`/api/admin/system/questions/${qid}/untop`,{method:'PUT'})
+    .then(r=>r.json()).then(d=>{alert(d.msg);render()})
+}
+function del(qid){
+    if(!confirm('确认标记删除该问答？'))return;
+    fetch(`/api/admin/system/questions/${qid}`,{method:'DELETE'})
+    .then(r=>r.json()).then(d=>{alert(d.msg);render()})
+}
+window.onload=render;
+</script>
+</body>
+</html>

@@ -1,0 +1,102 @@
+{% extends "admin/base.html" %}
+{% block title %}用户管理{% endblock %}
+{% block nav_user %}active{% endblock %}
+{% block page_name %}用户账号管理{% endblock %}
+{% block content %}
+<div class="card">
+<div class="search-row">
+<input id="uName" placeholder="用户名搜索">
+<select id="uRole">
+<option value="">全部角色</option>
+<option value="admin">管理员</option>
+<option value="coach">教练</option>
+<option value="user">普通用户</option>
+</select>
+<select id="uStatus">
+<option value="">全部状态</option>
+<option value="active">正常</option>
+<option value="frozen">已冻结</option>
+</select>
+<button class="btn btn-primary" onclick="loadData()">查询</button>
+</div>
+<table id="userTable">
+<thead>
+<tr>
+<th>ID</th>
+<th>用户名</th>
+<th>姓名</th>
+<th>角色</th>
+<th>账号状态</th>
+<th>邮箱</th>
+<th>操作</th>
+</tr>
+</thead>
+<tbody></tbody>
+</table>
+<div class="pagination">
+<span id="pageInfo"></span>
+<button onclick="prevPage()">上一页</button>
+<button onclick="nextPage()">下一页</button>
+</div>
+</div>
+
+<script>
+let page=1,size=10
+function loadData(){
+let n=document.getElementById('uName').value
+let r=document.getElementById('uRole').value
+let s=document.getElementById('uStatus').value
+fetch(`/api/admin/system/users?page=${page}&page_size=${size}&username=${n}&role=${r}&status=${s}`)
+.then(res=>res.json()).then(ret=>{
+let tb=document.querySelector('#userTable tbody')
+tb.innerHTML=''
+let list=ret.data.items
+list.forEach(item=>{
+let st=item.status==='frozen'?'已冻结':'正常'
+let btn1=item.role==='admin'?'':'<button class="btn btn-danger" onclick="freeze('+item.id+')">冻结</button>'
+let btn2=item.status==='frozen'?`<button class="btn btn-success" onclick="unfreeze(${item.id})">解冻</button>`:''
+let sel=`
+<select onchange="setRole(${item.id},this.value)">
+<option value="">修改角色</option>
+<option value="user">普通用户</option>
+<option value="coach">教练</option>
+<option value="admin">管理员</option>
+</select>
+`
+tb.innerHTML+=`
+<tr>
+<td>${item.id}</td>
+<td>${item.username}</td>
+<td>${item.real_name||''}</td>
+<td>${item.role}</td>
+<td>${st}</td>
+<td>${item.email||''}</td>
+<td>${btn1} ${btn2} <button class="btn btn-info" onclick="resetPwd(${item.id})">重置密码</button> ${sel}</td>
+`
+})
+document.getElementById('pageInfo').innerText=`第${ret.data.page}/${Math.ceil(ret.data.total/size)}页 共${ret.data.total}条`
+})
+}
+function freeze(uid){
+fetch(`/api/admin/system/users/${uid}/freeze`,{method:'PUT'})
+.then(r=>r.json()).then(d=>{msgTip(d.msg);loadData()})
+}
+function unfreeze(uid){
+fetch(`/api/admin/system/users/${uid}/unfreeze`,{method:'PUT'})
+.then(r=>r.json()).then(d=>{msgTip(d.msg);loadData()})
+}
+function resetPwd(uid){
+fetch(`/api/admin/system/users/${uid}/password`,{method:'PUT'})
+.then(r=>r.json()).then(d=>{msgTip(d.msg)})
+}
+function setRole(uid,val){
+if(!val)return
+fetch(`/api/admin/system/users/${uid}/role`,{
+method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({role:val})
+}).then(r=>r.json()).then(d=>{msgTip(d.msg);loadData()})
+}
+function prevPage(){if(page>1){page--;loadData()}}
+function nextPage(){page++;loadData()}
+window.onload=loadData
+</script>
+{% endblock %}

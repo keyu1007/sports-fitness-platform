@@ -1,0 +1,75 @@
+{% extends "admin/base.html" %}
+{% block title %}留言审核{% endblock %}
+{% block nav_msg %}active{% endblock %}
+{% block page_name %}用户留言审核管理{% endblock %}
+{% block content %}
+<div class="card">
+<div class="search-row">
+<select id="msgFilter">
+<option value="">全部留言</option>
+<option value="pending">待审核</option>
+<option value="approved">已通过</option>
+<option value="rejected">已驳回</option>
+</select>
+<button class="btn btn-primary" onclick="loadMsg()">筛选查询</button>
+</div>
+<table id="msgTable">
+<thead>
+<tr>
+<th>ID</th>
+<th>留言内容</th>
+<th>审核状态</th>
+<th>管理员回复</th>
+<th>操作</th>
+</tr>
+</thead>
+<tbody></tbody>
+</table>
+</div>
+
+<script>
+function loadMsg(){
+let s=document.getElementById('msgFilter').value
+let url=`/api/admin/system/messages?page=1&page_size=999`
+if(s)url+=`&status=${s}`
+fetch(url).then(res=>res.json()).then(ret=>{
+let tb=document.querySelector('#msgTable tbody')
+tb.innerHTML=''
+ret.data.items.forEach(item=>{
+let stMap={'':'待审核','approved':'已通过','rejected':'已驳回'}
+let st=stMap[item.status||'']||'未知'
+let rep=item.reply_content||'无回复'
+let area=`
+<textarea id="rep${item.id}" placeholder="输入回复内容" style="width:260px;height:60px"></textarea>
+<button class="btn btn-success" onclick="sendReply(${item.id})">提交回复</button>
+`
+let btn1=`<button class="btn btn-info" onclick="pass(${item.id})">通过</button>`
+let btn2=`<button class="btn btn-danger" onclick="reject(${item.id})">驳回</button>`
+tb.innerHTML+=`
+<tr>
+<td>${item.id}</td>
+<td>${item.content}</td>
+<td>${st}</td>
+<td>${rep}</td>
+<td>${btn1} ${btn2}<br>${area}</td>
+`
+})
+})
+}
+function pass(mid){
+fetch(`/api/admin/system/messages/${mid}/approve`,{method:'PUT'})
+.then(r=>r.json()).then(d=>{msgTip(d.msg);loadMsg()})
+}
+function reject(mid){
+fetch(`/api/admin/system/messages/${mid}/reject`,{method:'PUT'})
+.then(r=>r.json()).then(d=>{msgTip(d.msg);loadMsg()})
+}
+function sendReply(mid){
+let txt=document.getElementById(`rep${mid}`).value.trim()
+fetch(`/api/admin/system/messages/${mid}/reply`,{
+method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({reply_content:txt})
+}).then(r=>r.json()).then(d=>{msgTip(d.msg);loadMsg()})
+}
+window.onload=loadMsg
+</script>
+{% endblock %}

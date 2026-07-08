@@ -37,11 +37,11 @@ class Config:
     # ---------------------------------------------------------------
     # MySQL 数据库配置
     # ---------------------------------------------------------------
-    # 默认数据库连接参数（请根据实际环境修改）
+    # 默认数据库连接参数（已修改为咱们本地创建的账号）
     DB_HOST = os.environ.get("DB_HOST") or "127.0.0.1"
     DB_PORT = int(os.environ.get("DB_PORT", 3306))
-    DB_USER = os.environ.get("DB_USER") or "root"
-    DB_PASSWORD = os.environ.get("DB_PASSWORD") or "123456"
+    DB_USER = os.environ.get("DB_USER") or "fitness_app"
+    DB_PASSWORD = os.environ.get("DB_PASSWORD") or "App@123456"
     DB_NAME = os.environ.get("DB_NAME") or "sports_fitness_db"
     DB_CHARSET = "utf8mb4"
 

@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{% block title %}体育平台后台管理{% endblock %}</title>
+<script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:"Microsoft Yahei",system-ui}
+:root{
+--main:#764ba2;
+--aux:#667eea;
+--sidebar-bg:#2b2b42;
+--sidebar-active:#484870;
+--card-bg:#ffffff;
+--text-main:#1f2937;
+--text-light:#f3f4f6;
+--border:#e5e7eb;
+--danger:#ef4444;
+--success:#10b981;
+--info:#3b82f6;
+}
+body{display:flex;background:#f9fafb;min-height:100vh}
+/*侧边栏*/
+.sidebar{width:250px;background:var(--sidebar-bg);color:var(--text-light);position:fixed;height:100vh}
+.sidebar-header{padding:24px 20px;border-bottom:1px solid #404062;font-size:19px;font-weight:600}
+.sidebar-menu{margin-top:16px}
+.sidebar-menu a{display:block;padding:14px 24px;color:#d1d5db;text-decoration:none;transition:0.2s}
+.sidebar-menu a:hover,.sidebar-menu a.active{background:var(--sidebar-active);color:#fff;border-left:4px solid var(--main)}
+/*主容器*/
+.main{margin-left:250px;flex:1;display:flex;flex-direction:column}
+.topbar{height:64px;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,0.06);display:flex;align-items:center;padding:0 32px;justify-content:space-between}
+.page-title{font-size:16px;color:var(--text-main)}
+.content{padding:24px 32px;flex:1}
+.card{background:var(--card-bg);border-radius:12px;box-shadow:0 2px 12px rgba(0,0,0,0.04);padding:22px;margin-bottom:20px}
+table{width:100%;border-collapse:collapse;margin-top:16px}
+th,td{border:1px solid var(--border);padding:12px 10px;text-align:center;font-size:14px}
+th{background:#f7f8fc;color:#374151}
+tr:nth-child(even){background:#f9faff}
+input,select,textarea{border:1px solid var(--border);border-radius:8px;padding:8px 11px;font-size:14px}
+.btn{padding:7px 14px;border:none;border-radius:8px;cursor:pointer;font-size:14px}
+.btn-primary{background:var(--aux);color:#fff}
+.btn-danger{background:var(--danger);color:#fff}
+.btn-success{background:var(--success);color:#fff}
+.btn-info{background:var(--info);color:#fff}
+.search-row{display:flex;gap:10px;align-items:center;margin-bottom:16px}
+.pagination{margin-top:18px;display:flex;gap:8px;align-items:center}
+</style>
+</head>
+<body>
+<div class="sidebar">
+<div class="sidebar-header">🏋️ 健身平台管理后台</div>
+<div class="sidebar-menu">
+<a href="{{url_for('admin_system.dashboard')}}" class="{% block nav_dash %}{% endblock %}">数据仪表盘</a>
+<a href="{{url_for('admin_system.users_page')}}" class="{% block nav_user %}{% endblock %}">用户管理</a>
+<a href="{{url_for('admin_system.questions_page')}}" class="{% block nav_qa %}{% endblock %}">问答审核</a>
+<a href="{{url_for('admin_system.messages_page')}}" class="{% block nav_msg %}{% endblock %}">留言审核</a>
+</div>
+</div>
+<div class="main">
+<div class="topbar">
+<div class="page-title">{% block page_name %}后台总览{% endblock %}</div>
+<div>登录账号：admin</div>
+</div>
+<div class="content">
+{% block content %}{% endblock %}
+</div>
+</div>
+<script>
+function msgTip(text){alert(text)}
+</script>
+</body>
+</html>

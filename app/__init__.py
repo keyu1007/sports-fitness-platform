@@ -140,6 +140,7 @@ def register_blueprints(flask_app):
     import app.modules.admin_content.routes
     flask_app.register_blueprint(admin_content_bp, url_prefix="/api/admin/content")
 
+    # 你负责的系统监管蓝图，已在此处完成导入与注册
     from app.modules.admin_system import admin_system_bp
     import app.modules.admin_system.routes
     flask_app.register_blueprint(admin_system_bp, url_prefix="/api/admin/system")
