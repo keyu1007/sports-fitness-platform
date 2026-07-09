@@ -15,9 +15,5 @@
 """
 
 from flask import Blueprint
-
-qa_bp = Blueprint(
-    "qa",
-    __name__,
-    template_folder="templates",
-)
+qa_bp = Blueprint("qa", __name__, template_folder="templates", url_prefix="/api/qa")
+from . import routes

@@ -1,5 +1,944 @@
+<!doctype html>
 {% extends "base.html" %}
-{% block title %}问答广场 - {{ app_name }}{% endblock %}
+
+{% block title %}问答广场 | {{ app_name }}{% endblock %}
+
+{% block extra_css %}
+<style>
+    .modal {
+        display: none !important;
+    }
+    .modal.show {
+        display: block !important;
+    }
+
+    .qa-container {
+        max-width: 1200px;
+        margin: 0 auto;
+        padding: 20px 15px;
+        font-family: 'Segoe UI', Roboto, sans-serif;
+    }
+    .qa-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 28px;
+        border-bottom: 2px solid #e9ecef;
+        padding-bottom: 15px;
+    }
+    .qa-header h2 {
+        font-weight: 600;
+        color: #2c3e50;
+        margin: 0;
+    }
+    .qa-header .btn-group {
+        display: flex;
+        gap: 10px;
+    }
+    .qa-filters {
+        background: #f8f9fa;
+        padding: 18px 20px;
+        border-radius: 10px;
+        margin-bottom: 25px;
+        display: flex;
+        align-items: center;
+        gap: 30px;
+        flex-wrap: wrap;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.04);
+    }
+    .filter-item {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+    .filter-item label {
+        font-weight: 500;
+        color: #495057;
+        font-size: 0.9rem;
+        margin: 0;
+    }
+    .filter-item select {
+        padding: 8px 14px;
+        border: 1px solid #ced4da;
+        border-radius: 6px;
+        background: #fff;
+        font-size: 0.9rem;
+        min-width: 140px;
+        cursor: pointer;
+    }
+    .filter-item select:focus {
+        border-color: #4a6fa5;
+        outline: 0;
+        box-shadow: 0 0 0 0.2rem rgba(74, 111, 165, 0.25);
+    }
+    .question-card {
+        background: #fff;
+        border: 1px solid #e9ecef;
+        border-radius: 10px;
+        padding: 20px 24px;
+        margin-bottom: 18px;
+        transition: box-shadow 0.2s;
+        box-shadow: 0 2px 6px rgba(0,0,0,0.03);
+        position: relative;
+    }
+    .question-card:hover {
+        box-shadow: 0 6px 18px rgba(0,0,0,0.06);
+    }
+    .question-card.top {
+        border-left: 4px solid #f1c40f;
+        background: #fefdf6;
+    }
+    .question-title {
+        font-size: 1.2rem;
+        font-weight: 600;
+        color: #1a2634;
+        margin: 0 0 6px 0;
+        padding-right: 180px;
+    }
+    .question-title a {
+        color: #1a2634;
+        text-decoration: none;
+    }
+    .question-title a:hover {
+        color: #4a6fa5;
+        text-decoration: underline;
+    }
+    .question-meta {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px 20px;
+        font-size: 0.85rem;
+        color: #6c757d;
+        margin: 8px 0 10px 0;
+    }
+    .question-meta .badge {
+        font-weight: 500;
+        padding: 4px 10px;
+        border-radius: 20px;
+        font-size: 0.75rem;
+    }
+    .badge-top {
+        background: #f1c40f;
+        color: #1a2634;
+    }
+    .badge-category {
+        background: #e9ecef;
+        color: #495057;
+    }
+    .question-excerpt {
+        color: #495057;
+        margin: 6px 0 10px 0;
+        font-size: 0.95rem;
+        line-height: 1.5;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+    }
+    .question-footer {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font-size: 0.85rem;
+        color: #868e96;
+        border-top: 1px solid #f1f3f5;
+        padding-top: 12px;
+        margin-top: 4px;
+        flex-wrap: wrap;
+    }
+    .question-footer .stats {
+        display: flex;
+        gap: 16px;
+    }
+    .question-actions {
+        position: absolute;
+        top: 12px;
+        right: 16px;
+        display: flex;
+        gap: 4px;
+        flex-wrap: wrap;
+        justify-content: flex-end;
+        max-width: 160px;
+    }
+    .btn-action-sm {
+        padding: 3px 10px;
+        border: none;
+        border-radius: 4px;
+        font-size: 0.72rem;
+        cursor: pointer;
+        transition: background 0.15s;
+        font-weight: 500;
+        white-space: nowrap;
+    }
+    .btn-action-sm:hover {
+        opacity: 0.8;
+    }
+    .btn-edit {
+        background: #e9ecef;
+        color: #495057;
+    }
+    .btn-edit:hover {
+        background: #ced4da;
+    }
+    .btn-delete {
+        background: #f8d7da;
+        color: #721c24;
+    }
+    .btn-delete:hover {
+        background: #f5c6cb;
+    }
+    .btn-top {
+        background: #fff3cd;
+        color: #856404;
+    }
+    .btn-top:hover {
+        background: #ffe69c;
+    }
+    .btn-untop {
+        background: #e9ecef;
+        color: #495057;
+    }
+    .btn-untop:hover {
+        background: #ced4da;
+    }
+    .pagination-wrapper {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        gap: 12px;
+        padding: 20px 0 10px;
+        margin-top: 10px;
+        border-top: 1px solid #e9ecef;
+    }
+    .pagination-wrapper .btn-page {
+        padding: 6px 16px;
+        border: 1px solid #ced4da;
+        background: #fff;
+        border-radius: 6px;
+        font-size: 0.9rem;
+        color: #495057;
+        cursor: pointer;
+        transition: all 0.15s;
+    }
+    .pagination-wrapper .btn-page:hover:not(:disabled) {
+        background: #e9ecef;
+        border-color: #adb5bd;
+    }
+    .pagination-wrapper .btn-page:disabled {
+        opacity: 0.4;
+        cursor: not-allowed;
+    }
+    .pagination-wrapper .page-info {
+        font-size: 0.95rem;
+        color: #495057;
+    }
+
+    .btn-primary-custom {
+        background: #2c3e50;
+        border: none;
+        color: #fff;
+        padding: 8px 20px;
+        border-radius: 6px;
+        font-weight: 500;
+        cursor: pointer;
+        transition: background 0.15s;
+    }
+    .btn-primary-custom:hover {
+        background: #1a2634;
+        color: #fff;
+    }
+    .btn-outline-primary-custom {
+        background: transparent;
+        border: 1px solid #2c3e50;
+        color: #2c3e50;
+        padding: 8px 20px;
+        border-radius: 6px;
+        font-weight: 500;
+        cursor: pointer;
+        transition: all 0.15s;
+    }
+    .btn-outline-primary-custom:hover {
+        background: #2c3e50;
+        color: #fff;
+    }
+    .btn-success-custom {
+        background: #28a745;
+        border: none;
+        color: #fff;
+        padding: 6px 16px;
+        border-radius: 6px;
+        font-weight: 500;
+        cursor: pointer;
+    }
+    .btn-success-custom:hover {
+        background: #218838;
+        color: #fff;
+    }
+    .btn-danger-custom {
+        background: #dc3545;
+        border: none;
+        color: #fff;
+        padding: 6px 16px;
+        border-radius: 6px;
+        font-weight: 500;
+        cursor: pointer;
+    }
+    .btn-danger-custom:hover {
+        background: #c82333;
+        color: #fff;
+    }
+    .btn-secondary-custom {
+        background: #6c757d;
+        border: none;
+        color: #fff;
+        padding: 6px 16px;
+        border-radius: 6px;
+        font-weight: 500;
+        cursor: pointer;
+    }
+    .btn-secondary-custom:hover {
+        background: #5a6268;
+        color: #fff;
+    }
+    .btn-warning-custom {
+        background: #ffc107;
+        border: none;
+        color: #212529;
+        padding: 4px 12px;
+        border-radius: 4px;
+        font-size: 0.8rem;
+        font-weight: 500;
+        cursor: pointer;
+        transition: background 0.15s;
+    }
+    .btn-warning-custom:hover {
+        background: #e0a800;
+    }
+
+    .category-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 0.9rem;
+    }
+    .category-table th {
+        background: #f1f3f5;
+        text-align: left;
+        padding: 10px 12px;
+        font-weight: 600;
+        color: #2c3e50;
+        border-bottom: 2px solid #dee2e6;
+    }
+    .category-table td {
+        padding: 10px 12px;
+        border-bottom: 1px solid #e9ecef;
+        vertical-align: middle;
+    }
+    .category-table .actions {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+    }
+    .category-table .deleted-row {
+        background: #fff3f3;
+        color: #6c757d;
+    }
+    .category-table .deleted-row td {
+        color: #6c757d;
+    }
+    .empty-row {
+        text-align: center;
+        color: #6c757d;
+        padding: 20px 0;
+    }
+
+    .cat-tabs {
+        display: flex;
+        gap: 10px;
+        margin-bottom: 15px;
+    }
+    .cat-tabs .tab-btn {
+        padding: 6px 16px;
+        border: 1px solid #ced4da;
+        background: #fff;
+        border-radius: 6px;
+        cursor: pointer;
+        font-size: 0.9rem;
+        transition: all 0.15s;
+    }
+    .cat-tabs .tab-btn.active {
+        background: #2c3e50;
+        color: #fff;
+        border-color: #2c3e50;
+    }
+    .cat-tabs .tab-btn:hover:not(.active) {
+        background: #e9ecef;
+    }
+
+    @media (max-width: 768px) {
+        .question-title {
+            padding-right: 0;
+        }
+        .question-actions {
+            position: static;
+            margin-top: 8px;
+            max-width: 100%;
+            justify-content: flex-start;
+        }
+        .qa-header {
+            flex-direction: column;
+            gap: 12px;
+            align-items: stretch;
+        }
+        .qa-header .btn-group {
+            justify-content: center;
+        }
+        .qa-filters {
+            flex-direction: column;
+            gap: 12px;
+            align-items: stretch;
+        }
+        .filter-item {
+            flex-wrap: wrap;
+        }
+    }
+</style>
+{% endblock %}
+
 {% block content %}
-<div class="container" style="margin-top:30px;"><h2>💬 问答广场</h2><p style="color:var(--color-text-light);">⚠️ 此页面待开发（角色4 - 问答模块）</p></div>
+<div class="qa-container">
+    <div class="qa-header">
+        <h2>📋 问答广场</h2>
+        <div class="btn-group">
+            <button class="btn btn-primary-custom" id="publishBtn" data-bs-toggle="modal" data-bs-target="#publishModal">➕ 发布提问</button>
+            <button class="btn btn-outline-primary-custom" id="manageCategoryBtn">⚙️ 管理分类</button>
+        </div>
+    </div>
+
+    <div class="qa-filters">
+        <div class="filter-item">
+            <label for="categorySelect">分类</label>
+            <select id="categorySelect">
+                <option value="">全部分类</option>
+                {% for cat in categories %}
+                <option value="{{ cat.id }}">{{ cat.name }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="filter-item">
+            <label for="sortSelect">排序</label>
+            <select id="sortSelect">
+                <option value="time">最新发布</option>
+                <option value="hot">热度优先</option>
+                <option value="answers">回答优先</option>
+            </select>
+        </div>
+    </div>
+
+    <div id="listContainer"></div>
+    <div id="pageContainer" class="pagination-wrapper"></div>
+</div>
+
+<!-- ========== 发布/编辑提问模态框 ========== -->
+<div class="modal fade" id="publishModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="publishModalTitle">发起新提问</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="editQuestionId" value="">
+                <div class="mb-3">
+                    <label class="form-label">标题</label>
+                    <input type="text" id="inputTitle" class="form-control" placeholder="输入问题标题">
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">分类</label>
+                    <select id="inputCategory" class="form-control">
+                        <option value="">全部分类</option>
+                        {% for cat in categories %}
+                        <option value="{{ cat.id }}">{{ cat.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">问题详情</label>
+                    <textarea id="inputContent" rows="5" class="form-control" placeholder="详细描述问题"></textarea>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary-custom" data-bs-dismiss="modal">取消</button>
+                <button id="submitQuestionBtn" class="btn btn-primary-custom">提交</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ========== 分类管理模态框 ========== -->
+<div class="modal fade" id="categoryManageModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">📂 分类管理</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="row g-2 mb-3 align-items-end">
+                    <div class="col-md-4">
+                        <label class="form-label">分类名称</label>
+                        <input type="text" id="newCatName" class="form-control" placeholder="如：普拉提">
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label">描述</label>
+                        <input type="text" id="newCatDesc" class="form-control" placeholder="选填">
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label">排序权重</label>
+                        <input type="number" id="newCatOrder" class="form-control" value="0">
+                    </div>
+                    <div class="col-md-2">
+                        <button id="addCategoryBtn" class="btn btn-success-custom w-100">添加</button>
+                    </div>
+                </div>
+
+                <div class="cat-tabs">
+                    <button class="tab-btn active" data-tab="active">当前分类</button>
+                    <button class="tab-btn" data-tab="deleted">已删除分类</button>
+                </div>
+
+                <div class="table-responsive">
+                    <table class="category-table">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>名称</th>
+                                <th>描述</th>
+                                <th>排序</th>
+                                <th>状态</th>
+                                <th style="width:220px;">操作</th>
+                            </tr>
+                        </thead>
+                        <tbody id="categoryTableBody"></tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary-custom" data-bs-dismiss="modal">关闭</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// ===== 安全获取 session 变量 =====
+const currentUserId = {{ session.get('user_id', None) | tojson }};
+const currentUserRole = {{ session.get('user_role', None) | tojson }};
+const isAdmin = currentUserRole === 'admin';
+const isAdminOrCoach = currentUserRole === 'admin' || currentUserRole === 'coach';
+
+let currentPage = 1;
+const pageSize = 10;
+let currentTab = 'active';
+
+const categorySelect = document.getElementById('categorySelect');
+const sortSelect = document.getElementById('sortSelect');
+const listContainer = document.getElementById('listContainer');
+const pageContainer = document.getElementById('pageContainer');
+
+// ========== 加载问答列表 ==========
+async function loadQuestionList() {
+    const params = {
+        category_id: categorySelect.value,
+        sort_by: sortSelect.value,
+        page: currentPage,
+        page_size: pageSize
+    };
+    try {
+        const res = await FitnessApp.api.get('/api/qa/list', params);
+        renderList(res.data.items);
+        renderPagination(res.data);
+    } catch (err) {
+        FitnessApp.Toast.show('加载失败', 'error');
+        listContainer.innerHTML = '<div class="alert alert-danger">数据加载失败，请稍后重试</div>';
+    }
+}
+
+function renderList(items) {
+    listContainer.innerHTML = '';
+    if (!items || items.length === 0) {
+        listContainer.innerHTML = '<div class="alert alert-info text-center">暂无问答数据</div>';
+        return;
+    }
+    items.forEach(item => {
+        const topClass = item.is_top ? 'top' : '';
+        const topBadge = item.is_top ? '<span class="badge badge-top">📌 置顶</span>' : '';
+        const detailUrl = `/api/qa/page/detail/${item.id}`;
+
+        const isOwner = currentUserId && item.user_id === currentUserId;
+
+        // ===== 操作按钮生成 =====
+        let actionsHtml = '';
+
+        // 编辑按钮：仅作者可见
+        if (isOwner) {
+            actionsHtml += `<button class="btn-action-sm btn-edit edit-btn" data-id="${item.id}" data-title="${item.title.replace(/"/g, '&quot;')}" data-category="${item.category_id || ''}" data-content="${item.content.replace(/"/g, '&quot;')}">✏️ 编辑</button>`;
+        }
+
+        // 删除按钮：作者或管理员可见
+        if (isOwner || isAdmin) {
+            actionsHtml += `<button class="btn-action-sm btn-delete delete-btn" data-id="${item.id}">🗑️ 删除</button>`;
+        }
+
+        // 置顶/取消置顶按钮：管理员或教练可见
+        if (isAdminOrCoach) {
+            if (item.is_top === 1) {
+                actionsHtml += `<button class="btn-action-sm btn-untop top-btn" data-id="${item.id}">📌 取消置顶</button>`;
+            } else {
+                actionsHtml += `<button class="btn-action-sm btn-top top-btn" data-id="${item.id}">📌 置顶</button>`;
+            }
+        }
+
+        listContainer.innerHTML += `
+        <div class="question-card ${topClass}">
+            <div class="question-title">
+                <a href="${detailUrl}">${item.title}</a>
+                ${topBadge}
+            </div>
+            <div class="question-actions">
+                ${actionsHtml}
+            </div>
+            <div class="question-meta">
+                <span class="badge badge-category">${item.category_name || '未分类'}</span>
+                <span>👤 ${item.username || '匿名'}</span>
+                <span>📅 ${FitnessApp.timeAgo(item.created_at)}</span>
+            </div>
+            <div class="question-excerpt">${item.content}</div>
+            <div class="question-footer">
+                <span></span>
+                <span class="stats">
+                    <span>👁️ ${item.view_count}</span>
+                    <span>💬 ${item.answer_count}</span>
+                </span>
+            </div>
+        </div>
+        `;
+    });
+
+    // ===== 绑定事件 =====
+
+    // 编辑
+    document.querySelectorAll('.edit-btn').forEach(btn => {
+        btn.onclick = () => {
+            const id = btn.dataset.id;
+            const title = btn.dataset.title;
+            const category = btn.dataset.category;
+            const content = btn.dataset.content;
+            openEditModal(id, title, category, content);
+        };
+    });
+
+    // 删除
+    document.querySelectorAll('.delete-btn').forEach(btn => {
+        btn.onclick = async () => {
+            const id = btn.dataset.id;
+            if (!confirm('确定要删除该问题吗？删除后不可恢复！')) return;
+            try {
+                await FitnessApp.api.delete(`/api/qa/question/${id}`);
+                FitnessApp.Toast.show('问题已删除', 'success');
+                loadQuestionList();
+            } catch (err) {
+                FitnessApp.Toast.show(err.msg || '删除失败', 'error');
+            }
+        };
+    });
+
+    // 置顶/取消置顶
+    document.querySelectorAll('.top-btn').forEach(btn => {
+        btn.onclick = async () => {
+            const id = btn.dataset.id;
+            try {
+                await FitnessApp.api.put(`/api/qa/question/${id}/top`);
+                FitnessApp.Toast.show('置顶状态已更新', 'success');
+                loadQuestionList();
+            } catch (err) {
+                FitnessApp.Toast.show(err.msg || '操作失败', 'error');
+            }
+        };
+    });
+}
+
+function renderPagination(pageData) {
+    const { page, total_pages, has_prev, has_next } = pageData;
+    pageContainer.innerHTML = `
+        <button class="btn-page" id="prevPageBtn" ${has_prev ? '' : 'disabled'}>上一页</button>
+        <span class="page-info">第 ${page} / ${total_pages} 页</span>
+        <button class="btn-page" id="nextPageBtn" ${has_next ? '' : 'disabled'}>下一页</button>
+    `;
+    document.getElementById('prevPageBtn').onclick = () => {
+        if (has_prev) { currentPage = page - 1; loadQuestionList(); }
+    };
+    document.getElementById('nextPageBtn').onclick = () => {
+        if (has_next) { currentPage = page + 1; loadQuestionList(); }
+    };
+}
+
+// ========== 发布/编辑提问 ==========
+const publishBtn = document.getElementById('publishBtn');
+const modalTitle = document.getElementById('publishModalTitle');
+const editIdInput = document.getElementById('editQuestionId');
+const inputTitle = document.getElementById('inputTitle');
+const inputCategory = document.getElementById('inputCategory');
+const inputContent = document.getElementById('inputContent');
+const submitBtn = document.getElementById('submitQuestionBtn');
+
+function openPublishModal() {
+    editIdInput.value = '';
+    modalTitle.textContent = '发起新提问';
+    submitBtn.textContent = '提交';
+    inputTitle.value = '';
+    inputCategory.value = '';
+    inputContent.value = '';
+}
+
+function openEditModal(id, title, category, content) {
+    editIdInput.value = id;
+    modalTitle.textContent = '编辑提问';
+    submitBtn.textContent = '更新';
+    inputTitle.value = title;
+    inputCategory.value = category;
+    inputContent.value = content;
+    const modal = bootstrap.Modal.getInstance(document.getElementById('publishModal'));
+    if (!modal) {
+        new bootstrap.Modal(document.getElementById('publishModal')).show();
+    } else {
+        modal.show();
+    }
+}
+
+publishBtn.onclick = openPublishModal;
+
+submitBtn.onclick = async () => {
+    const title = inputTitle.value.trim();
+    const content = inputContent.value.trim();
+    const category_id = inputCategory.value;
+    if (!title || !content) {
+        FitnessApp.Toast.show('标题和内容不能为空', 'warning');
+        return;
+    }
+    if (!currentUserId) {
+        FitnessApp.Toast.show('请先登录再发布提问', 'info');
+        setTimeout(() => {
+            window.location.href = '/api/auth/login';
+        }, 1500);
+        return;
+    }
+    const editId = editIdInput.value;
+    const url = editId ? `/api/qa/question/${editId}` : '/api/qa/question';
+    const method = editId ? 'put' : 'post';
+    try {
+        await FitnessApp.api[method](url, { title, content, category_id });
+        FitnessApp.Toast.show(editId ? '更新成功' : '提问发布成功', 'success');
+        const modal = bootstrap.Modal.getInstance(document.getElementById('publishModal'));
+        if (modal) modal.hide();
+        editIdInput.value = '';
+        inputTitle.value = '';
+        inputContent.value = '';
+        currentPage = 1;
+        loadQuestionList();
+    } catch (err) {
+        FitnessApp.Toast.show(err.msg || (editId ? '更新失败' : '发布失败'), 'error');
+    }
+};
+
+// ========== 分类管理（仅管理员） ==========
+const manageCategoryBtn = document.getElementById('manageCategoryBtn');
+const categoryModal = document.getElementById('categoryManageModal');
+const categoryTableBody = document.getElementById('categoryTableBody');
+
+manageCategoryBtn.onclick = function() {
+    if (!currentUserId) {
+        FitnessApp.Toast.show('请先登录', 'warning');
+        setTimeout(() => { window.location.href = '/api/auth/login'; }, 1500);
+        return;
+    }
+    if (!isAdmin) {
+        FitnessApp.Toast.show('权限不足，仅管理员可管理分类', 'error');
+        return;
+    }
+    currentTab = 'active';
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.querySelector('.tab-btn[data-tab="active"]').classList.add('active');
+    const modal = new bootstrap.Modal(categoryModal);
+    modal.show();
+    loadCategoryManage();
+};
+
+document.querySelectorAll('.tab-btn').forEach(btn => {
+    btn.onclick = function() {
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        this.classList.add('active');
+        currentTab = this.dataset.tab;
+        loadCategoryManage();
+    };
+});
+
+async function loadCategoryManage() {
+    try {
+        let url = '/api/qa/admin/categories';
+        if (currentTab === 'deleted') {
+            url = '/api/qa/admin/categories/deleted';
+        }
+        const res = await FitnessApp.api.get(url);
+        const cats = res.data || [];
+        if (cats.length === 0) {
+            categoryTableBody.innerHTML = `<tr><td colspan="6" class="empty-row">${currentTab === 'deleted' ? '暂无已删除的分类' : '暂无分类'}</td></tr>`;
+            return;
+        }
+        categoryTableBody.innerHTML = cats.map(c => {
+            const isDeleted = c.deleted_at !== null && c.deleted_at !== undefined;
+            const rowClass = isDeleted ? 'deleted-row' : '';
+            const statusBadge = isDeleted
+                ? '<span class="badge bg-secondary">已删除</span>'
+                : `<span class="badge ${c.status === 'active' ? 'bg-success' : 'bg-secondary'}">${c.status}</span>`;
+            const actions = isDeleted
+                ? `<button class="btn btn-sm btn-warning-custom restore-cat" data-id="${c.id}" data-name="${c.name}">🔄 恢复</button>`
+                : `
+                    <button class="btn btn-sm btn-primary-custom edit-cat" data-id="${c.id}" data-name="${c.name}" data-desc="${c.description||''}" data-order="${c.sort_order}">编辑</button>
+                    <button class="btn btn-sm btn-danger-custom delete-cat" data-id="${c.id}">删除</button>
+                `;
+            return `
+                <tr class="${rowClass}">
+                    <td>${c.id}</td>
+                    <td>${c.name}</td>
+                    <td>${c.description || '-'}</td>
+                    <td>${c.sort_order}</td>
+                    <td>${statusBadge}</td>
+                    <td class="actions">${actions}</td>
+                </tr>
+            `;
+        }).join('');
+
+        document.querySelectorAll('.edit-cat').forEach(btn => {
+            btn.onclick = () => {
+                const id = btn.dataset.id, name = btn.dataset.name, desc = btn.dataset.desc, order = btn.dataset.order;
+                const newName = prompt('修改分类名称：', name);
+                if (newName !== null && newName.trim() !== '') {
+                    const newDesc = prompt('修改描述：', desc) || '';
+                    const newOrder = prompt('修改排序权重：', order) || 0;
+                    updateCategory(id, newName.trim(), newDesc, parseInt(newOrder) || 0);
+                }
+            };
+        });
+        document.querySelectorAll('.delete-cat').forEach(btn => {
+            btn.onclick = () => {
+                if (confirm('确定删除该分类吗？（分类下有内容则无法删除，删除后可恢复）')) {
+                    deleteCategory(btn.dataset.id);
+                }
+            };
+        });
+        document.querySelectorAll('.restore-cat').forEach(btn => {
+            btn.onclick = () => {
+                if (confirm(`确定恢复分类「${btn.dataset.name}」吗？`)) {
+                    restoreCategory(btn.dataset.id);
+                }
+            };
+        });
+        document.getElementById('addCategoryBtn').onclick = async () => {
+            const name = document.getElementById('newCatName').value.trim();
+            const description = document.getElementById('newCatDesc').value.trim();
+            const sort_order = parseInt(document.getElementById('newCatOrder').value) || 0;
+            if (!name) {
+                FitnessApp.Toast.show('分类名称不能为空', 'warning');
+                return;
+            }
+            try {
+                await FitnessApp.api.post('/api/qa/admin/categories', { name, description, sort_order });
+                FitnessApp.Toast.show('分类添加成功', 'success');
+                document.getElementById('newCatName').value = '';
+                document.getElementById('newCatDesc').value = '';
+                document.getElementById('newCatOrder').value = '0';
+                if (currentTab === 'deleted') {
+                    currentTab = 'active';
+                    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+                    document.querySelector('.tab-btn[data-tab="active"]').classList.add('active');
+                }
+                loadCategoryManage();
+                refreshCategories();
+            } catch (err) {
+                FitnessApp.Toast.show(err.msg || '添加失败', 'error');
+            }
+        };
+    } catch (e) {
+        FitnessApp.Toast.show('加载分类失败: ' + (e.msg || e.message || '未知错误'), 'error');
+        categoryTableBody.innerHTML = '<tr><td colspan="6" class="empty-row text-danger">加载失败，请刷新重试</td></tr>';
+    }
+}
+
+async function updateCategory(id, name, description, sort_order) {
+    try {
+        await FitnessApp.api.put(`/api/qa/admin/categories/${id}`, { name, description, sort_order });
+        FitnessApp.Toast.show('分类更新成功', 'success');
+        loadCategoryManage();
+        refreshCategories();
+    } catch (err) {
+        FitnessApp.Toast.show(err.msg || '更新失败', 'error');
+    }
+}
+
+async function deleteCategory(id) {
+    try {
+        await FitnessApp.api.delete(`/api/qa/admin/categories/${id}`);
+        FitnessApp.Toast.show('分类已删除（可恢复）', 'success');
+        loadCategoryManage();
+        refreshCategories();
+    } catch (err) {
+        FitnessApp.Toast.show(err.msg || '删除失败', 'error');
+    }
+}
+
+async function restoreCategory(id) {
+    try {
+        await FitnessApp.api.put(`/api/qa/admin/categories/${id}/restore`);
+        FitnessApp.Toast.show('分类已恢复', 'success');
+        currentTab = 'active';
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        document.querySelector('.tab-btn[data-tab="active"]').classList.add('active');
+        loadCategoryManage();
+        refreshCategories();
+    } catch (err) {
+        FitnessApp.Toast.show(err.msg || '恢复失败', 'error');
+    }
+}
+
+async function refreshCategories() {
+    try {
+        const res = await FitnessApp.api.get('/api/qa/admin/categories');
+        let cats = res.data || [];
+        const selects = [categorySelect, inputCategory];
+        selects.forEach(sel => {
+            if (!sel) return;
+            const currentVal = sel.value;
+            sel.innerHTML = '<option value="">全部分类</option>';
+            cats.forEach(cat => {
+                const opt = document.createElement('option');
+                opt.value = cat.id;
+                opt.textContent = cat.name;
+                sel.appendChild(opt);
+            });
+            sel.value = currentVal;
+        });
+    } catch (e) {
+        console.warn('刷新分类失败', e);
+    }
+}
+
+categorySelect.addEventListener('change', () => { currentPage = 1; loadQuestionList(); });
+sortSelect.addEventListener('change', () => { currentPage = 1; loadQuestionList(); });
+
+window.addEventListener('load', () => {
+    loadQuestionList();
+});
+</script>
 {% endblock %}
