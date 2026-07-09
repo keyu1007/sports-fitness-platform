@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+{% block title %}{% if plan_id %}编辑计划{% else %}新建计划{% endif %} - {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="container" style="margin-top:30px; max-width:640px;">
+    <h2 class="mb-4">{% if plan_id %}✏️ 编辑健身计划{% else %}➕ 新建健身计划{% endif %}</h2>
+
+    <form id="plan-form" class="card shadow-sm">
+        <div class="card-body">
+            <div class="mb-3">
+                <label class="form-label">计划名称 *</label>
+                <input type="text" class="form-control" id="plan_name" required>
+            </div>
+            <div class="mb-3">
+                <label class="form-label">运动类型</label>
+                <input type="text" class="form-control" id="exercise_type" placeholder="如：力量训练、跑步">
+            </div>
+            <div class="mb-3">
+                <label class="form-label">目标天数</label>
+                <input type="text" class="form-control" id="target_days" placeholder="如：每周3天">
+            </div>
+            <div class="mb-3">
+                <label class="form-label">单次时长（分钟）</label>
+                <input type="number" class="form-control" id="duration" min="1">
+            </div>
+            <div class="mb-3">
+                <label class="form-label">备注</label>
+                <textarea class="form-control" id="note" rows="3"></textarea>
+            </div>
+            <div class="mb-3">
+                <label class="form-label">提醒时间（可选，格式 HH:MM）</label>
+                <input type="time" class="form-control" id="remind_time">
+            </div>
+        </div>
+        <div class="card-footer d-flex gap-2">
+            <button type="submit" class="btn btn-primary">保存</button>
+            <a href="/api/plan/plans" class="btn btn-outline-secondary">返回列表</a>
+        </div>
+    </form>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{{ url_for('static', filename='js/remind.js') }}"></script>
+<script>
+const planId = {{ plan_id if plan_id else 'null' }};
+
+document.addEventListener("DOMContentLoaded", function () {
+    if (planId) {
+        api.get("/api/plan/list").then(function (res) {
+            if (res.code !== 200) return;
+            const plan = (res.data || []).find(function (item) { return item.id === planId; });
+            if (!plan) return;
+            document.getElementById("plan_name").value = plan.plan_name || "";
+            document.getElementById("exercise_type").value = plan.exercise_type || "";
+            document.getElementById("target_days").value = plan.target_days || "";
+            document.getElementById("duration").value = plan.duration || "";
+            document.getElementById("note").value = plan.note || "";
+        });
+    }
+
+    document.getElementById("plan-form").addEventListener("submit", function (e) {
+        e.preventDefault();
+        const payload = {
+            plan_name: document.getElementById("plan_name").value.trim(),
+            exercise_type: document.getElementById("exercise_type").value.trim(),
+            target_days: document.getElementById("target_days").value.trim(),
+            duration: document.getElementById("duration").value ? parseInt(document.getElementById("duration").value, 10) : null,
+            note: document.getElementById("note").value.trim(),
+        };
+
+        const remindTime = document.getElementById("remind_time").value;
+        const request = planId
+            ? api.put("/api/plan/" + planId, payload)
+            : api.post("/api/plan/create", payload);
+
+        request.then(function (res) {
+            if (res.code !== 200) {
+                showToast(res.msg, "error");
+                return;
+            }
+
+            if (remindTime) {
+                const savedPlanId = planId || (res.data && res.data.id);
+                api.post("/api/plan/remind", {
+                    plan_id: savedPlanId,
+                    remind_time: remindTime.slice(0, 5),
+                }).then(function (remindRes) {
+                    if (remindRes.code === 200) {
+                        setReminder(remindRes.data.remind_time, payload.plan_name, savedPlanId);
+                    }
+                });
+            }
+
+            showToast(res.msg);
+            setTimeout(function () { window.location.href = "/api/plan/plans"; }, 600);
+        });
+    });
+});
+</script>
+{% endblock %}

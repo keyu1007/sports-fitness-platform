@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% block title %}我的健身计划 - {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="container" style="margin-top:30px; max-width:960px;">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2>📋 我的健身计划</h2>
+        <div>
+            <a href="/api/plan/recommend-page" class="btn btn-outline-primary btn-sm me-2">智能推荐</a>
+            <a href="/api/plan/edit" class="btn btn-primary btn-sm">新建计划</a>
+        </div>
+    </div>
+
+    <div id="plan-list" class="row g-3">
+        <p class="text-muted">加载中...</p>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{{ url_for('static', filename='js/remind.js') }}"></script>
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    loadReminder();
+
+    api.get("/api/plan/list").then(function (res) {
+        const container = document.getElementById("plan-list");
+        if (res.code !== 200) {
+            container.innerHTML = '<p class="text-danger">' + res.msg + '</p>';
+            return;
+        }
+
+        const plans = res.data || [];
+        if (!plans.length) {
+            container.innerHTML = '<p class="text-muted">暂无计划，点击「新建计划」开始定制吧。</p>';
+            return;
+        }
+
+        container.innerHTML = plans.map(function (plan) {
+            return `
+                <div class="col-md-6">
+                    <div class="card h-100 shadow-sm">
+                        <div class="card-body">
+                            <h5 class="card-title">${plan.plan_name}</h5>
+                            <p class="card-text mb-1"><strong>运动类型：</strong>${plan.exercise_type || "未设置"}</p>
+                            <p class="card-text mb-1"><strong>目标天数：</strong>${plan.target_days || "未设置"}</p>
+                            <p class="card-text mb-1"><strong>单次时长：</strong>${plan.duration ? plan.duration + " 分钟" : "未设置"}</p>
+                            <p class="card-text text-muted small">${plan.note || ""}</p>
+                        </div>
+                        <div class="card-footer bg-white d-flex gap-2 flex-wrap">
+                            <a href="/api/plan/edit/${plan.id}" class="btn btn-sm btn-outline-secondary">编辑</a>
+                            <button class="btn btn-sm btn-outline-danger" onclick="deletePlan(${plan.id})">删除</button>
+                            <button class="btn btn-sm btn-outline-success" onclick="openRemindModal(${plan.id}, '${plan.plan_name.replace(/'/g, "\\'")}')">设置提醒</button>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }).join("");
+    });
+});
+
+function deletePlan(planId) {
+    if (!confirm("确定删除该计划吗？")) return;
+    api.delete("/api/plan/" + planId).then(function (res) {
+        showToast(res.msg);
+        if (res.code === 200) location.reload();
+    });
+}
+
+function openRemindModal(planId, planName) {
+    const time = prompt("请输入提醒时间（格式 HH:MM，例如 07:30）：", "07:30");
+    if (!time) return;
+
+    api.post("/api/plan/remind", { plan_id: planId, remind_time: time }).then(function (res) {
+        if (res.code === 200) {
+            setReminder(res.data.remind_time, res.data.plan_name, res.data.plan_id);
+            showToast("提醒已设置：" + time);
+        } else {
+            showToast(res.msg, "error");
+        }
+    });
+}
+</script>
+{% endblock %}

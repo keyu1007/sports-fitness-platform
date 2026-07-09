@@ -30,49 +30,75 @@
 from flask import request, current_app
 
 
+# def log_operation(user_id, action, target_type, target_id=None, detail=""):
+#     """
+#     记录一条操作日志到 logs 表
+
+#     参数:
+#       user_id    (int): 操作人ID（管理员ID）
+#       action     (str): 操作类型，如 "发布内容"、"删除问答"、"冻结用户"、"审核留言"
+#       target_type(str): 操作目标类型，如 "content"、"user"、"question"、"message"
+#       target_id  (int): 操作目标ID（可选，如删除操作的目标记录ID）
+#       detail     (str): 操作详情描述（可选）
+
+#     返回:
+#       bool: True=记录成功, False=记录失败（仅记录错误日志，不影响主业务）
+
+#     注意:
+#       1. 本函数内部捕获所有异常，确保日志记录失败不影响主业务流程
+#       2. IP 地址自动从 Flask request 对象获取
+#       3. 需要在 Flask 请求上下文中调用（即 @app.route 或被其调用的函数内）
+#     """
+#     try:
+#         # --- 获取客户端 IP ---
+#         ip_address = _get_client_ip()
+
+#         # --- 获取数据库连接 ---
+#         from app.models.db import get_db
+#         db = get_db()
+
+#         # --- 参数化写入（防 SQL 注入）---
+#         sql = """
+#             INSERT INTO logs (user_id, action, target_type, target_id, detail, ip_address, created_at)
+#             VALUES (%s, %s, %s, %s, %s, %s, NOW())
+#         """
+#         db.execute(sql, (user_id, action, target_type, target_id, detail, ip_address))
+#         db.commit()
+
+#         # 控制台输出成功信息（便于调试）
+#         print(f"[日志记录成功] user_id={user_id}, action={action}, target_type={target_type}, target_id={target_id}")
+
+#         return True
+
+#     except Exception as e:
+#         # 日志记录失败不应影响主业务，输出错误信息到控制台和日志文件
+#         error_msg = f"[日志记录失败] user_id={user_id}, action={action}, error={e}"
+#         print(error_msg)  # 控制台输出，便于实时调试
+#         current_app.logger.error(error_msg)
+#         return False
+
+# ... 原有代码 ...
+
 def log_operation(user_id, action, target_type, target_id=None, detail=""):
-    """
-    记录一条操作日志到 logs 表
-
-    参数:
-      user_id    (int): 操作人ID（管理员ID）
-      action     (str): 操作类型，如 "发布内容"、"删除问答"、"冻结用户"、"审核留言"
-      target_type(str): 操作目标类型，如 "content"、"user"、"question"、"message"
-      target_id  (int): 操作目标ID（可选，如删除操作的目标记录ID）
-      detail     (str): 操作详情描述（可选）
-
-    返回:
-      bool: True=记录成功, False=记录失败（仅记录错误日志，不影响主业务）
-
-    注意:
-      1. 本函数内部捕获所有异常，确保日志记录失败不影响主业务流程
-      2. IP 地址自动从 Flask request 对象获取
-      3. 需要在 Flask 请求上下文中调用（即 @app.route 或被其调用的函数内）
-    """
     try:
-        # --- 获取客户端 IP ---
         ip_address = _get_client_ip()
-
-        # --- 获取数据库连接 ---
         from app.models.db import get_db
         db = get_db()
-
-        # --- 参数化写入（防 SQL 注入）---
         sql = """
             INSERT INTO logs (user_id, action, target_type, target_id, detail, ip_address, created_at)
             VALUES (%s, %s, %s, %s, %s, %s, NOW())
         """
         db.execute(sql, (user_id, action, target_type, target_id, detail, ip_address))
         db.commit()
-
+        print(f"[日志记录成功] user_id={user_id}, action={action}")
         return True
-
     except Exception as e:
-        # 日志记录失败不应影响主业务，仅输出错误信息
-        current_app.logger.error(f"[日志记录失败] user_id={user_id}, action={action}, error={e}")
+        error_msg = f"[日志记录失败] user_id={user_id}, action={action}, error={e}"
+        print(error_msg)
+        current_app.logger.error(error_msg)
         return False
 
-
+# _get_client_ip 保持不变
 def _get_client_ip():
     """
     获取客户端的真实 IP 地址
