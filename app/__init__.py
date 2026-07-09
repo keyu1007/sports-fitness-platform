@@ -153,6 +153,11 @@ def register_blueprints(flask_app):
     import app.modules.stats.routes
     flask_app.register_blueprint(stats_bp, url_prefix="/api/stats")
 
+    # --- 拓展功能：健身计划与智能推荐（角色9） ---
+    from app.modules.plan import plan_bp
+    import app.modules.plan.routes
+    flask_app.register_blueprint(plan_bp, url_prefix="/api/plan")
+
 
 # =============================================================================
 # 全局错误处理
